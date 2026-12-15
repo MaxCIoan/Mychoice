@@ -293,7 +293,7 @@ function ending(steps) {
   <div class="panel recap">${routeMap(steps)}</div>
   <div class="final-project">
     <div class="caps">Max’s portfolio</div>
-    ${projectCard(project)}
+    ${projectExhibit(project)}
     <details class="reflection"><summary>What I took from this path</summary>
     ${impacts.map(impact => `<p>${impact}</p>`).join('')}
     <p>${outcome.question}</p></details>
@@ -437,7 +437,9 @@ function discover(index) {
 function openDialog(title, html) {
   $('#dialog-title').textContent = title;
   $('#content').innerHTML = html;
-  dialog.showModal();
+  dialog.scrollTop = 0;
+  if (dialog.open) $('#close').focus();
+  else dialog.showModal();
 }
 $('#close').onclick = () => dialog.close();
 $('#trail').onclick = () => {
@@ -554,9 +556,17 @@ document.addEventListener('click', event => {
     answer(Number(d.from),d.mapAnswer);
   }
   else if ('question' in d) go(index,{phase:'question'});
+  else if ('interpretation' in d) {
+    const {id,pick} = trail[index];
+    const move = activities[id].moves[pick];
+    openDialog(move.label,`<div class="board">${gameVisual(id,pick)}</div><p>${move.meaning}</p><button class="library" data-question>Change answer →</button>`);
+  }
+  else if ('exhibitStep' in d) advanceExhibit(button);
   else if ('back' in d) go(index-1);
   else if ('map' in d) openDialog('Explore your route',routeMap(trail,true));
-  else if ('library' in d) openDialog('My portfolio',activityIds.map(projectCard).join(''));
+  else if ('library' in d) openDialog('My portfolio',`<div class="exhibit-library">${activityIds.map(id=>
+    `<button data-project="${id}"><svg viewBox="0 0 24 24" aria-hidden="true">${activities[id].icon}</svg>${projects[id].title} ${svg('arrow')}</button>`).join('')}</div>`);
+  else if (d.project) openDialog('My portfolio',`${projectExhibit(d.project)}<button class="library" data-library>← All projects</button>`);
   else if ('history' in d) openDialog('Inside HIDS',hidsStory());
   else if (d.to) branch(index,d.to);
   else if ('next' in d) branch(index,graph[trail[index].id].flow);

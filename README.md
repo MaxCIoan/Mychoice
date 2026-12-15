@@ -4,7 +4,7 @@
 
 Choose a starting world or one of six visual activities. Advance with the scene choices. Use **Back** or **Your trail** to revisit a decision. Choosing another direction replaces the later part of the current route.
 
-Each response opens a reveal slide with an interpretation and an achievement from the original portfolio. Skipping reveals the project without recording a perspective. At an ending, the route map connects the scenes you took and lets you open an alternative directly.
+Each response opens a project exhibit. Activate its object to explore a concept, or open **View my choice** to revisit the interpretation. Skipping opens the same exhibit without recording an answer. At an ending, the route map connects the scenes you took and lets you open an alternative directly.
 
 | Activity | Project card |
 | --- | --- |

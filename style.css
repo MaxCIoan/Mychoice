@@ -280,7 +280,7 @@ dialog { width:min(500px,92vw); max-height:88svh }
 .menu-title h2 { margin:0; font-size:clamp(34px,4vw,70px) }
 .menu-title .tag { margin-bottom:12px }
 .tiles { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
-.tile,.showcase { border:1px solid #d5ad6766; background:linear-gradient(130deg,#1d1914cf,#0b0b0dee); border-radius:12px; padding:20px 24px }
+.tile { border:1px solid #d5ad6766; background:linear-gradient(130deg,#1d1914cf,#0b0b0dee); border-radius:12px; padding:20px 24px }
 .tile { display:grid; grid-template-columns:1fr auto; text-align:left; gap:3px; justify-items:start }
 .tile svg { width:24px; height:24px }
 .tile small { color:#b0a698; font-size:14px; font-weight:400 }
@@ -291,8 +291,7 @@ dialog { width:min(500px,92vw); max-height:88svh }
 .pass { color:var(--muted); margin:4px auto 0 }
 #games > .library { align-self:center }
 .activity { grid-template-columns:minmax(0,1fr) minmax(0,1fr); align-content:center }
-.activity:not(:has(.response)) { grid-template-columns:minmax(0,720px); justify-content:center }
-.play,.response { min-width:0; outline:none; animation:enter .38s both }
+.play { min-width:0 }
 .play .tag { margin-bottom:10px }
 .play h2 { font-size:clamp(30px,3vw,48px); text-wrap:balance }
 .board { width:100%; margin:14px 0 20px; background:radial-gradient(ellipse,#d8aa4d09,transparent 68%) }
@@ -305,18 +304,10 @@ dialog { width:min(500px,92vw); max-height:88svh }
 .answers { display:grid; gap:9px }
 .answers button { padding:12px 18px; border:1px solid #d7ae6759; border-radius:8px; background:#141312; justify-content:space-between; color:var(--gold); text-align:left; min-height:50px }
 .answers button:hover,.answers [aria-pressed=true] { background:#312614; border-color:var(--gold) }
-.response { scroll-margin-block:calc(var(--bar) + 18px) }
-.response > p { margin:9px 0 24px }
-.response .actions { margin-top:16px }
-.response .choice { font-size:18px; padding:12px; gap:6px; min-height:76px; overflow-wrap:anywhere }
-.response .choice svg { flex-shrink:0 }
-.response .choice small { display:block }
-.response > .library { margin:auto }
-.showcase,.personal { margin:12px 0 16px }
-.showcase h3,.personal h3 { margin:10px 0; font:clamp(25px,2.4vw,36px)/1.1 var(--serif); overflow-wrap:anywhere }
-.showcase .caps,.personal .caps { font-size:11px; letter-spacing:.11em }
-.showcase p,.pair p { font-size:16px; margin:12px 0 0 }
-.showcase .lesson { border-top:1px solid var(--line); padding-top:12px; color:#e7d4b7 }
+.personal { margin:12px 0 16px }
+.personal h3 { margin:10px 0; font:clamp(25px,2.4vw,36px)/1.1 var(--serif); overflow-wrap:anywhere }
+.personal .caps { font-size:11px; letter-spacing:.11em }
+.pair p { font-size:16px; margin:12px 0 0 }
 .personal { margin-top:0; padding-bottom:6px; border-bottom:1px solid var(--line) }
 .lenses { display:flex; flex-wrap:wrap; gap:7px 16px }
 .lenses span { display:flex; align-items:center; gap:7px; color:var(--gold); font-size:14px }
@@ -328,7 +319,6 @@ summary { color:var(--gold); cursor:pointer; padding:5px 0 }
 .recap .route-list li::before { top:12px }
 .conclusion .copy { align-self:start; position:sticky; top:calc(var(--bar) + 30px) }
 .conclusion { align-content:center }
-dialog .showcase { text-align:left }
 @media (min-width:761px) and (max-height:900px) {
   #games { gap:10px; padding-block:24px }
   .menu-title h2 { font-size:40px }
@@ -338,14 +328,10 @@ dialog .showcase { text-align:left }
   .tile span { font-size:15px }
   .tile small { font-size:13px }
   .tiles { gap:9px }
-  .response .showcase { padding:13px 18px }
-  .response .showcase h3 { font-size:26px }
-  .response .showcase p { margin-top:9px; font-size:15px }
 }
 @media (max-width: 950px) {
   .activity .choice { font-size:16px }
   .activity .choice small { font-size:12px }
-  .showcase { padding:16px }
   .tile { padding:16px }
 }
 @media (max-width: 760px) {
@@ -360,8 +346,6 @@ dialog .showcase { text-align:left }
   .tiles { gap:8px }
   .play h2 { font-size:31px }
   .answers button { padding:10px 14px; font-size:15px }
-  .response .actions { flex-direction:column }
-  .response .choice { min-height:58px }
   .conclusion .actions { flex-direction:column }
   dialog { padding:16px }
 }
@@ -447,22 +431,6 @@ main #games { max-width:1370px; gap:clamp(14px,2.4dvh,26px) }
 .pass { margin-top:10px }
 .activity.revealed { grid-template-columns:minmax(0,1.15fr) minmax(0,1fr); gap:clamp(24px,5vw,92px) }
 .revealed .play h2 { font-size:clamp(32px,4.2vw,62px) }
-.revealed .board svg { height:clamp(138px,29dvh,300px) }
-.interpretation { margin:0 auto; color:#e7d4b7 }
-.response { animation:none }
-.response .showcase, .final-project .showcase { background:none; border:0; border-top:1px solid var(--line); padding:12px 0; border-radius:0 }
-.response .choice { background:#18120b; align-items:center }
-.response .subtle { margin-top:4px }
-.response .showcase { position:relative }
-.response .showcase::before {
-  content:""; position:absolute; inset:0 0 auto; height:1px;
-  background:linear-gradient(90deg,transparent,var(--gold),transparent);
-  transform-origin:left; animation:edge-light .8s ease-out both;
-}
-@keyframes edge-light { from { opacity:0; transform:scaleX(0) } 60% { opacity:1 } to { opacity:.48; transform:scaleX(1) } }
-.project-label { display:flex; align-items:center; gap:9px }
-.project-label svg { width:20px; height:20px; flex:none }
-.showcase .lesson { border:0; padding:0 }
 .commit-plot .plot-stats { display:flex; flex-wrap:wrap; gap:8px 26px; margin:9px 0 15px; color:var(--muted); font-size:14px }
 .plot-stats strong { color:var(--gold); display:block; font:clamp(34px,4vw,62px)/1.08 var(--serif) }
 .plot-modes { display:flex; gap:5px }
@@ -528,18 +496,12 @@ dialog:has(.route-map) { width:min(690px,92vw) }
   .tile { display:block; min-height:0; padding:10px 6px; }
   .tile > * { display:block }
   .tile small { display:none }
-  .board svg,.revealed .board svg { height:auto }
   .answers { grid-template-columns:1fr; gap:7px }
   .answers button { min-height:46px }
   .activity.revealed { grid-template-columns:minmax(0,1fr); gap:20px }
-  .revealed .board { max-width:min(100%,55dvh); margin-block:12px }
   .revealed .play h2 { font-size:36px }
   .activity .tag { justify-content:center }
-  .response .actions { margin-top:10px }
-  .response .choice { padding:9px; min-height:48px }
-  .response .choice small { display:none }
   .conclusion { grid-template-columns:minmax(0,1fr); grid-template-areas:"result" "map" "project" }
-  .final-project .showcase { margin-bottom:0 }
   .motif { margin-inline:auto }
   .map-stop { grid-template-columns:minmax(0,1fr) minmax(0,1fr) }
   .map-stop details { margin-left:9px; padding-left:7px }
@@ -548,4 +510,60 @@ dialog:has(.route-map) { width:min(690px,92vw) }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation:none !important; transition:none !important; scroll-behavior:auto !important }
+}
+
+.activity.revealed { grid-template-columns:minmax(0,1100px); justify-content:center }
+.exhibit-slide { text-align:center; min-width:0 }
+.exhibit { text-align:center }
+.exhibit h2,.exhibit h3 { margin:8px 0; font:400 clamp(24px,3vw,48px)/1.08 var(--serif); letter-spacing:-.03em; overflow-wrap:anywhere }
+.exhibit-slide h2 { font-size:clamp(35px,min(6vw,8dvh),86px) }
+.exhibit-object {
+  position:relative; isolation:isolate; display:grid; overflow:hidden;
+  justify-items:center; gap:0; width:100%; margin:12px auto 0;
+  padding:0 10px 6px; border:1px solid var(--line); border-radius:2px;
+  background:radial-gradient(ellipse at 50% 56%,#533a1a48,#0a0909 74%);
+}
+.exhibit-object::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:url(assets/ambient.webp) center / cover; opacity:.2;
+}
+.exhibit-object::after {
+  content:""; position:absolute; inset:0; pointer-events:none; opacity:.6;
+  box-shadow:inset 0 0 50px #100b05;
+}
+.exhibit-object:is(:hover,:focus-visible) { background-color:#392916; border-color:var(--gold) }
+.exhibit-art { width:100%; height:auto; color:#bb9255; stroke-width:1.55; display:block; min-width:0 }
+.exhibit-slide .exhibit-art { height:clamp(140px,39dvh,460px) }
+.exhibit-art rect,.exhibit-art .notebook { fill:#18120c }
+.exhibit-art text { fill:#f5dcad; stroke:none; text-anchor:middle; font:13px var(--mono) }
+.exhibit-art .small-mark { font-size:11px; fill:#c4ab85 }
+.exhibit-art .compare-mark { font-size:24px }
+.exhibit-art .faint { opacity:.42 }
+.exhibit-art .is-lit { color:var(--gold); filter:drop-shadow(0 0 4px #db945760) }
+.exhibit-art .marker { fill:var(--gold); animation:object-light .58s both }
+.exhibit-art .ink { fill:var(--gold) }
+.exhibit-art .trace { stroke:var(--gold); stroke-width:2.6; stroke-dasharray:1; animation:trace .7s ease-out }
+@keyframes object-light { from { opacity:.25 } }
+.exhibit-action { color:var(--gold); letter-spacing:.03em; font-size:13px; padding:8px 3px }
+.exhibit-action::after { content:" ↗"; color:var(--muted) }
+.exhibit-state { display:block; margin-top:10px; font-size:13px; color:#e7d4b7 }
+.exhibit-nav { max-width:860px; margin:auto }
+.exhibit-nav .actions { margin-top:clamp(12px,2.4dvh,28px) }
+.exhibit-nav .choice { justify-content:center; text-align:center; font-size:18px; min-height:58px; padding:12px; }
+.exhibit-nav .subtle { justify-content:center; margin-top:2px }
+.exhibit-library { display:grid; gap:7px; margin-top:16px }
+.exhibit-library button { justify-content:flex-start; border-bottom:1px solid var(--line); text-align:left }
+.exhibit-library button svg:last-child { margin-left:auto }
+.exhibit-library button svg { flex-shrink:0 }
+dialog:has(.exhibit) { width:min(820px,94vw) }
+dialog .exhibit { margin-top:16px }
+dialog .exhibit-art { max-height:40dvh }
+.final-project .exhibit h3 { font-size:clamp(24px,2.4vw,36px) }
+.final-project .exhibit { margin-block:12px }
+@media (max-width:760px) {
+  .exhibit-slide .exhibit-art { height:auto; min-height:clamp(132px,31dvh,295px) }
+  .exhibit-slide h2 { font-size:clamp(32px,8.5vw,53px) }
+  .exhibit-nav .choice { font-size:16px; padding:8px 6px; min-height:49px; overflow-wrap:anywhere }
+  .exhibit-nav .subtle { gap:0 14px }
+  .exhibit-action { padding:8px 0 }
 }

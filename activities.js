@@ -125,44 +125,116 @@ const projects = {
   notice: {
     title:'Listening for a response', label:'Networking · Python',
     work:'A Python tool for studying network responses.',
-    thought:'A timeout leaves the result open.'
+    thought:'A timeout leaves the result open.',
+    exhibit:['Send a sample signal','Reset signal'],
+    state:['Ready · simulated connection','Timeout · response unknown']
   },
   interpret: {
     title:'What are we protecting?', label:'NIST · CIS · CIA',
     work:'A map of security controls and the risks they address.',
-    thought:'Start with what needs protecting.'
+    thought:'Start with what needs protecting.',
+    exhibit:['Change what’s at risk','Change what’s at risk','Reset diagram'],
+    state:['Confidentiality · who can read?','Integrity · who can change?','Availability · who can reach?']
   },
   picture: {
     title:'Draw the route', label:'Cisco Packet Tracer · Team project',
     work:'A model of how devices connect across a network.',
-    thought:'Draw the path to explain where it breaks.'
+    thought:'Draw the path to explain where it breaks.',
+    exhibit:['Switch routes','Restore route'],
+    state:['Primary route · simulated topology','Alternate route · same destination']
   },
   reason: {
     title:'Who gets in?', label:'Active Directory · Windows',
     work:'A lab for planning domains and organizing identities.',
-    thought:'Write down dependencies so the setup can be repeated.'
+    thought:'Write down dependencies so the setup can be repeated.',
+    exhibit:['Trace access','Reset access trace'],
+    state:['Sample access tree','Account → group → shared folder']
   },
   test: {
     title:'What changed overnight?', label:'HIDS · Bash & Linux',
     work:'A Linux monitor that compares files with a saved baseline.',
-    thought:'Catch the edit. Make the alert readable.'
+    thought:'Catch the edit. Make the alert readable.',
+    exhibit:['Edit the file','Restore file'],
+    state:['Fingerprint match','Fingerprint changed · alert']
   },
   rethink: {
     title:'A record of learning', label:'Learning journal',
     work:'A journal of lessons and milestones.',
-    thought:'Record what changed my mind.'
+    thought:'Record what changed my mind.',
+    exhibit:['Turn the page','Return to the first page'],
+    state:['An open question','A lesson to revisit']
   }
 };
 
-function projectCard(id) {
+function exhibitArt(id,state) {
+  const label = (x,y,text,kind='') => `<text x="${x}" y="${y}" class="${kind}">${text}</text>`;
+  const node = (x,y,text,lit=false) => `<g transform="translate(${x} ${y})" class="${lit?'is-lit':''}">
+    <rect x="-47" y="-19" width="94" height="38" rx="4"/>${label(0,5,text)}</g>`;
+  let art;
+  if (id === 'notice') {
+    art = `<path class="faint" d="M92 101h256"/>
+      <path class="trace" pathLength="1" d="M92 101h${state?184:0}"/>
+      ${node(71,101,'Python',true)}${node(369,101,'Host')}
+      ${label(220,75,'Sample request','small-mark')}
+      ${state ? '<circle class="is-lit marker" cx="276" cy="101" r="6"/>' + label(276,142,'No reply','small-mark') : ''}`;
+  } else if (id === 'interpret') {
+    const points = [[220,29,'Read'],[96,151,'Change'],[344,151,'Reach']];
+    art = `<path class="faint" d="M220 29 96 151H344Z"/>
+      <path class="trace" pathLength="1" d="M220 103 ${points[state][0]} ${points[state][1]}"/>
+      ${points.map(([x,y,text],i)=>node(x,y,text,state===i)).join('')}
+      ${node(220,103,'Asset',true)}`;
+  } else if (id === 'picture') {
+    art = `<path class="faint" d="M71 101 220 49 369 101 220 153Z"/>
+      <path class="trace" pathLength="1" d="M71 101 220 ${state?153:49} 369 101"/>
+      ${node(71,101,'Source',true)}${node(220,49,'Router A',!state)}
+      ${node(220,153,'Router B',!!state)}${node(369,101,'Target',true)}`;
+  } else if (id === 'reason') {
+    const links = 'M80 55h140v45m0 0h140v45';
+    art = `<path class="faint" d="${links}"/>
+      ${state?`<path class="trace" pathLength="1" d="${links}"/>`:''}
+      ${node(80,55,'Account',!!state)}${node(220,100,'Group',!!state)}${node(360,145,'Folder',!!state)}`;
+  } else if (id === 'test') {
+    art = `<path class="faint" d="M160 101h120"/>
+      ${label(220,108,state?'≠':'=','compare-mark')}
+      ${[135,305].map((x,i)=>`<g class="${i===1 && state?'is-lit':''}" transform="translate(${x} 100)">
+        <path d="M-50 -65H22L50 -38V65H-50ZM22 -65v27h28"/>
+        ${label(0,-18,i?'Current':'Baseline','small-mark')}
+        ${label(0,21,i&&state?'two':'one','compare-mark')}
+        <path class="fingerprint" d="${i&&state?'M-27 39h5m5 0h21m5 0h4m6 0h8':'M-27 39h15m5 0h4m5 0h16m5 0h4'}"/>
+      </g>`).join('')}`;
+  } else {
+    art = `<path class="notebook" d="M220 55c-46-27-99-27-142-12v114c54-15 97-11 142 14 45-25 88-29 142-14V43c-43-15-96-15-142 12v116"/>
+      <g class="faint"><path d="M100 104q51-12 94 9m-94 15q51-12 94 9m54-24q43-21 94-9m-94 33q43-21 94-9"/></g>
+      ${label(146,79,'Question',state?'':'ink')}${label(294,79,'Lesson',state?'ink':'')}
+      <circle class="is-lit marker" cx="${state?294:146}" cy="111" r="5"/>`;
+  }
+  return `<svg class="exhibit-art" viewBox="0 0 440 202" aria-hidden="true">${art}</svg>`;
+}
+
+function projectExhibit(id, stage = false) {
   const project = projects[id];
-  return `<article class="showcase">
-    <div class="caps project-label"><svg viewBox="0 0 24 24" aria-hidden="true">${activities[id].icon}</svg>${project.label}</div>
-    <h3>${project.title}</h3>
-    <p>${project.work}</p>
-    <p class="lesson">${project.thought}</p>
-    ${id === 'test' ? `<button class="library" data-history>Explore ${commitTotal} commits ↗</button>` : ''}
+  const heading = stage ? 'h2' : 'h3';
+  return `<article class="exhibit" data-exhibit="${id}" data-state="0">
+    <div class="caps">${project.label}</div>
+    <${heading}>${project.title}</${heading}>
+    <button class="exhibit-object" data-exhibit-step aria-description="${project.work}">
+      ${exhibitArt(id,0)}
+      <span class="exhibit-action">${project.exhibit[0]}</span>
+    </button>
+    <output class="exhibit-state" aria-live="polite">${project.state[0]}</output>
+    ${id === 'test' && !stage ? `<button class="library" data-history>Explore ${commitTotal} commits ↗</button>` : ''}
   </article>`;
+}
+
+function advanceExhibit(button) {
+  const exhibit = button.closest('[data-exhibit]');
+  const id = exhibit.dataset.exhibit;
+  const project = projects[id];
+  const state = (Number(exhibit.dataset.state)+1) % project.state.length;
+  exhibit.dataset.state = state;
+  button.querySelector('svg').outerHTML = exhibitArt(id,state);
+  button.querySelector('.exhibit-action').textContent = project.exhibit[state];
+  exhibit.querySelector('output').textContent = project.state[state];
 }
 
 function activityMenu() {
@@ -204,18 +276,12 @@ function gameView(id, pick) {
 
 function reveal(steps) {
   const {id,pick} = steps.at(-1);
-  const game = activities[id];
-  const move = game.moves[pick];
-  return `<div class="play result-play">
-    <div class="tag">${game.name} · ${move ? 'Your perspective' : 'Project reveal'}</div>
-    <h2>${move?.label || game.question}</h2>
-    <div class="board">${gameVisual(id,pick)}</div>
-    ${move ? `<p class="interpretation">${move.meaning}</p>` : ''}
-  </div>
-  <div class="response">
-    <div class="caps">From Max’s portfolio</div>
-    ${projectCard(id)}
-    <div class="actions">${exits(steps).map(([target,title,caption])=>`<button class="choice" data-to="${target}"><span>${title}<small>${caption}</small></span>${svg('arrow')}</button>`).join('')}</div>
-    <div class="subtle"><button data-question>Change answer</button><button data-library>All projects ↗</button></div>
+  const move = activities[id].moves[pick];
+  return `<div class="exhibit-slide">
+    ${projectExhibit(id,true)}
+    <div class="exhibit-nav">
+      <div class="actions">${exits(steps).map(([target,title,caption])=>`<button class="choice" data-to="${target}"><span>${title}<small>${caption}</small></span>${svg('arrow')}</button>`).join('')}</div>
+      <div class="subtle">${move ? `<button data-interpretation>View my choice · ${move.lens}</button>` : '<button data-question>View exercise</button>'}${id === 'test' ? `<button data-history>April team history ↗</button>` : ''}<button data-library>All projects ↗</button></div>
+    </div>
   </div>`;
 }
