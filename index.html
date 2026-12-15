@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My Choice — Maximilian Cozzone</title>
-  <meta name="description" content="Explore Maximilian Cozzone’s memories and achievements, from childhood games to a Linux security lab. Compare choices with a friend.">
+  <title>Inside my mind · 2026 — Maximilian Cozzone</title>
+  <meta name="description" content="My story. Your choice. Follow Maximilian Cozzone through four perspectives on curiosity, creativity and learning in 2026.">
   <meta name="theme-color" content="#060609">
   <link rel="icon" href="assets/mark.svg">
   <link rel="stylesheet" href="style.css">
@@ -12,7 +12,6 @@
   <script defer src="story.js"></script>
 </head>
 <body>
-  <div class="scenery" aria-hidden="true"></div>
   <div id="dust" aria-hidden="true"></div>
   <header>
     <button class="brand" type="button" data-reset aria-label="Maximilian Cozzone, start over">
@@ -25,16 +24,13 @@
     </nav>
   </header>
   <main>
-    <section id="story" aria-labelledby="title">
-      <h1 id="title">My story.<br><em>Your choice.</em></h1>
-      <noscript>Turn on JavaScript to choose a path, or <a href="https://github.com/MaxCIoan/HIDS-Project">visit my Linux project</a>.</noscript>
-    </section>
-    <aside id="visual" hidden></aside>
+    <noscript>My story. Your choice. Turn on JavaScript to explore the four paths through my year.</noscript>
   </main>
   <footer>
-    <button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg><span>Sound off</span></button>
-    <nav id="progress" aria-label="Story chapters"></nav>
-    <div id="count"></div>
+    <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg><span>Sound off</span></button>
+    <div class="cycle">Observe <span>→</span> Model <span>→</span> Test <span>→</span> Refine</div>
+    <nav id="progress" aria-label="Your route"></nav>
+    <div id="position"></div>
   </footer>
   <dialog aria-labelledby="dialog-title">
     <button id="close" aria-label="Close dialog">×</button>

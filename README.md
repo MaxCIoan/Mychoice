@@ -1,21 +1,24 @@
-# My Choice
+# My Choice · Inside my mind, 2026
 
-[Open the interactive portfolio](https://maxcioan.github.io/Mychoice/)
+[Explore the story](https://maxcioan.github.io/Mychoice/)
 
-Choose Memory or Achievements, pick a topic, and compare the finished trail with a friend. Each path includes three optional guesses. Use the buttons, press 1, 2 or 3 to choose, or use the left arrow to go back. Sound starts off.
+Choose a starting world, then follow a question. Scroll between connected scenes or use the arrow beneath the text. Select **Your trail** to revisit a scene. Choosing another direction replaces the later part of the current route.
 
-The story draws on [Maximilian’s portfolio](https://maxcioan.github.io/). The illustrations are imagined. The chart groups the [35 HIDS commits in this snapshot](https://github.com/MaxCIoan/HIDS-Project/commits/178ad91733ea434d935f4f3abbe2bd22d231f9dd/) by UTC author date from April 13 through 20, 2026. A commit count cannot tell us how many hours a task took.
+| Perspective | Starting point | Discovery |
+| --- | --- | --- |
+| The Observer | Observation | Group 35 lights by date and explore the gaps. |
+| The Visionary | Imagination | Trace the fork in the landscape into the interface. |
+| The Builder | Experimentation | Change a line in an illustrative file comparison. |
+| The Thinker | Reflection | Compare two explanations against the same record. |
 
-## Static site
+Each ending describes a perspective in the story. It makes no psychological assessment. The optional links between branches depend on what the visitor has opened. The ending shows the current path, including discoveries, and offers an alternative.
 
-Open `index.html` directly or serve the root on GitHub Pages. No build is required. Edit the scenes in `story.js` and the theme in `style.css`.
+## Content and data
 
-The static version compares two trails using a short URL fragment. Anyone with the completed link can read the choices. The fragment stays in the browser. The app has no visitor tracking or central response collection on Pages.
+The notes are personal interpretations of experiences described in [Maximilian’s portfolio](https://maxcioan.github.io/) and the making of My Choice. The chart uses the HIDS team’s commit history for April 13–20, 2026, grouped by UTC author date. The daily counts are 14, 12, 4, 4, 0, 0, 0 and 1. They include all contributors. The illustrations, file comparison, report wording and possible explanations for quiet days are illustrative.
 
-## Optional group results
+## Running and editing
 
-Run `node server.mjs` with Node.js 24 and open http://127.0.0.1:4173/. This serves the same website with an opt-in poll. To host group results, run it behind HTTPS with persistent storage. Set `HOST`, `PORT` and `TRAIL_DB` as needed. The default database is `trails.sqlite`. GitHub Pages cannot run the server.
+Open `index.html` or run `node server.mjs` for a local preview at http://127.0.0.1:4173/. GitHub Pages serves the files directly. There are no build steps, external libraries or analytics.
 
-Each voluntary submission increments a counter for one trail. The server stores no names or IP addresses in the database. A local browser flag discourages repeats. Counts represent submissions, and a public deployment should apply rate limits at the proxy. The page shows group counts from five submissions onward. The identity comparison needs five answered guesses and excludes skips.
-
-For an Excel-compatible export, run `sqlite3 -header -csv trails.sqlite "SELECT code, visits FROM routes" > trails.csv` with the SQLite CLI. The five letters record the path (m Memory, p Achievements), first guess, topic, second guess and identity (r real, f fictional, s skipped). The middle three positions use a, b and c in display order, with s for a skipped guess. Earlier three-letter links omit the topic and second guess.
+In `story.js`, each entry in `graph` defines a scene. A `flow` links consecutive scenes for scrolling. An `edges` list offers choices, optionally requiring a discovery. A `meaning` marks a conclusion. The current route lives in browser history. The share action encodes the route and discovery markers in a URL fragment so a friend can compare trails at their own ending. Anyone with that link can read the trail.

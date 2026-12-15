@@ -1,82 +1,340 @@
 const $ = selector => document.querySelector(selector);
-const story = $('#story');
-const visual = $('#visual');
 const dialog = $('dialog');
-const chapters = ['Start', 'Guess', 'Topic', 'Explore', 'Identity', 'Reveal'];
-const lastStep = chapters.length - 1;
-const source = 'https://github.com/MaxCIoan/HIDS-Project';
-// Earlier shared links contain only the opening choice, first guess and identity.
-const sharedPath = () => /^#([mp](?:[abcs][abc][abcs]|[abs])[rfs])$/.exec(location.hash)?.[1] || '';
-let friend = sharedPath();
-const counts = [14, 12, 4, 4, 0, 0, 0, 1]; // UTC author dates, 13–20 April
-let path = '';
+const main = $('main');
+const counts = [14,12,4,4,0,0,0,1]; // HIDS team commits, UTC author dates, 13–20 April
+const graph = {
+  start: {
+    name: 'Start', tag: 'Inside my mind · 2026', title: ['My story.', 'Your choice.'], art: 'fork',
+    text: 'I’m Max. Follow a thought from the first thing I notice to the moment I change my mind.',
+    edges: [
+      ['inner', 'The inner world', 'Patterns & imagination', 'eye'],
+      ['world', 'The world I build', 'Experiments & ideas', 'cube']
+    ]
+  },
+  inner: {
+    name: 'The inner world', tag: 'The inner world · A memory', title: ['Behind the', 'screen.'], art: 'memory',
+    text: 'At seven, I was playing PC games and wondering what made them work. Looking back, I can see two ways of following that curiosity.',
+    note: 'I could look closer at what was there. Or picture something that wasn’t there yet.',
+    edges: [['observe','Observation','Look for a pattern'], ['imagine','Imagination','Picture another world']]
+  },
+  world: {
+    name: 'The world I build', tag: 'The world I build · The first build', title: ['Take the', 'side panel off.'], art: 'project',
+    text: 'Building my first gaming PC gave me a way to test an idea. I could change a part, start a game and look for a difference.',
+    note: 'In my Linux lab, that became two questions. Can I make it work? And how will I know if I’m right?',
+    edges: [['experiment','Experimentation','Build a test'],['reflect','Reflection','Challenge a claim']]
+  },
+  observe: {
+    name: 'Observation', tag: 'Observe · April 2026', title: ['Where does', 'your eye go?'], art: 'stars',
+    text: 'Every light here is one commit, a set of changes saved to our team’s Linux security project. I scattered the lights across the page.',
+    note: 'I see little clusters. I also know I chose the positions. What happens when the dates decide where each light belongs?',
+    flow: 'count'
+  },
+  count: {
+    name: 'Counting', tag: 'Model · Counting', title: ['Give each light', 'a date.'], art: 'count',
+    text: 'Our team recorded 35 commits over eight days. When I sorted them by date, 26 landed in just the first two days.',
+    note: 'Now, before I look for a pattern, I ask what put the points next to each other.',
+    impact: 'Counting by day taught me to check how a picture was arranged before trusting the pattern.',
+    find: ['Group by date','26 commits in the first two days. Three dates with none.','Look at April 17, 18 and 19. Three empty columns opened a different question for me.'],
+    edges: [['observer','Follow the pattern'],['evidence','Question the gaps', 'What’s missing?',null,'count']]
+  },
+  imagine: {
+    name: 'Imagination', tag: 'Observe · December 2026', title: ['One road.', 'Two readings.'], art: 'fork',
+    text: 'I wanted my portfolio to feel like an interactive film. When I pictured a road dividing in the mountains, I saw a way to draw a choice.',
+    note: 'Follow those same lines back toward the foreground. Now two paths are meeting.',
+    flow: 'imagery'
+  },
+  imagery: {
+    name: 'Mental imagery', tag: 'Model · My Choice', title: ['A picture', 'you can enter.'], art: 'imagery',
+    text: 'In December I took the fork from that image and made it the first decision on this page. The two roads became two ways into my year.',
+    note: 'It changed how I think about illustration. A drawing can suggest what a visitor gets to do next.',
+    impact: 'Turning the fork into navigation made me look for actions inside my sketches.',
+    find: ['Trace the idea','One image became two destinations.','A useful test for the idea was whether each road could lead somewhere the other didn’t.'],
+    edges: [['visionary','Stay with the idea'],['experiment','Put it to the test','Cross into the lab',null,'imagery']]
+  },
+  experiment: {
+    name: 'Experimentation', tag: 'Model · April 2026', title: ['A file has', 'two stories.'], art: 'project',
+    text: 'A file can keep its name while every word inside it changes. In April, I worked on HIDS, a team project that monitors a Linux computer.',
+    note: 'I used Bash to compare the current state with a saved baseline. First I had to decide what “the same” meant.',
+    context: {imagery:'The fork gave a drawing a job. In the lab, I needed a model that could do a job too.'},
+    flow: 'hids'
+  },
+  hids: {
+    name: 'HIDS project', tag: 'Test · File integrity', title: ['Same name.', 'Different file?'], art: 'diff',
+    text: 'Here’s a small example of the check. Save a fingerprint of a file’s contents, edit one line, then compare the fingerprints.',
+    note: 'That answers a narrow question. Did the contents change?',
+    impact: 'Writing the check helped me separate what I could detect from what I could explain.',
+    find: ['Change one line','The name stayed the same. The contents changed.','The comparison catches the edit. The reason for it is still an open question.'],
+    edges: [['reports','Follow the alert'],['psychology','Question the alert','What did I assume?',null,'hids']]
+  },
+  reports: {
+    name: 'Clearer reports', tag: 'Refine · April 2026', title: ['After the', 'alert.'], art: 'report',
+    text: 'I cut down noisy checks and rewrote parts of the HIDS reports. I wanted the person reading an alert to know what had changed and where to look.',
+    note: 'I used to think about whether a check would fire. I started thinking about the next decision a person would have to make.',
+    impact: 'Rewriting alerts moved my attention from the code to the person reading its output.',
+    flow: 'builder'
+  },
+  reflect: {
+    name: 'Reflection', tag: 'Observe · December 2026', title: ['How much can', 'a click say?'], art: 'memory',
+    text: 'While making My Choice, I had a tempting idea. Could the first path you took tell me what kind of person you are?',
+    note: 'Maybe the words drew you in. Maybe you liked the picture. I can see the choice. I can’t see the motive.',
+    impact: 'Designing the endings taught me to describe a route without claiming to know the visitor.',
+    flow: 'psychology'
+  },
+  psychology: {
+    name: 'Psychology', tag: 'Model · An interpretation', title: ['A convincing', 'explanation.'], art: 'claims',
+    text: 'Imagine asking an AI to explain a blank stretch in our April project history. “The team took a break” sounds plausible. So does “They spent days fixing one bug.”',
+    note: 'I try to hold both possibilities in mind long enough to ask what evidence could separate them.',
+    context: {hids:'A changed file could be a planned edit or a mistake. That same uncertainty turns up in the team’s history.'},
+    flow: 'evidence'
+  },
+  evidence: {
+    name: 'Evidence', tag: 'Test · April 2026', title: ['Three quiet', 'days.'], art: 'chart',
+    text: 'Our HIDS history shows no commits on April 17, 18 or 19. Select any day to see what the record actually contains.',
+    note: 'If I wanted to know how those days were spent, I’d need another source. A count of commits can’t answer a question about hours.',
+    context: {count:'You found a gap by grouping the lights. Now try to explain it without adding facts.'},
+    impact: 'The gaps in the record reminded me to separate an observation from my explanation for it.',
+    flow: 'thinker'
+  },
+  observer: {name:'The Observer', meaning:'Finding structure in complexity.', question:'What pattern would disappear if you arranged the same details another way?', again:'imagine'},
+  visionary: {name:'The Visionary', meaning:'Creating possibilities.', question:'What else on this page could turn into a choice?', again:'observe'},
+  builder: {name:'The Builder', meaning:'Turning ideas into reality.', question:'What would you change after watching someone use what you built?', again:'reflect'},
+  thinker: {name:'The Thinker', meaning:'Questioning assumptions.', question:'Which explanation did you believe first? What could change your mind?', again:'experiment'}
+};
+
 const icons = {
-  memory: '<path d="M8 5h8c3 0 4 2 5 6l1 5c.6 3.3-2.5 4.5-4.3 2.5L15 16H9l-2.7 2.5C4.5 20.5 1.4 19.3 2 16l1-5c1-4 2-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/>',
-  trophy: '<path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 2v4m-5 3h10m-8 0 1-3h4l1 3"/>',
+  eye: '<path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+  cube: '<path d="m12 2 9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5"/>',
   arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>'
 };
 const svg = key => `<svg aria-hidden="true" viewBox="0 0 24 24">${icons[key]}</svg>`;
-const choose = (key, label, icon, caption) => `
-  <button class="choice" data-choice="${key}">
-    ${icon ? svg(icon) : ''}<span>${label}${caption ? `<small>${caption}</small>` : ''}</span>${svg('arrow')}
-  </button>`;
-const heading = (tag, line, accent) => `<div class="tag">${tag}</div>
-  <h1 id="title" tabindex="-1">${line}<br><em>${accent}</em></h1>`;
-const skip = '<div class="subtle"><button data-back>← Back</button><button data-choice="s">Skip →</button></div>';
-const projectLink = `<a href="${source}" target="_blank" rel="noopener">Explore HIDS on GitHub ↗</a>`;
+const captions = {
+  fork: 'Two golden paths winding away from a figure under the moon.',
+  memory: 'A child playing a game set in the same mountains.',
+  imagery: 'The paths rise from an open sketchbook as a paper landscape.',
+  project: 'A shield of golden light above a laptop.'
+};
 
-function intro() {
-  story.innerHTML = heading('An interactive portfolio', 'My story.', 'Your choice.') + `
-    <p>${friend ? 'A friend shared their trail. Choose your own path and compare your answers at the end.' :
-      'Would you like to see how I got into computers or what I’ve built since then?'}</p>
-    <div class="actions">
-      ${choose('m', 'Memory', 'memory', 'Games & my first PC')}
-      ${choose('p', 'Achievements', 'trophy', 'My Linux security lab')}
+function lights(grouped) {
+  let index = 0;
+  const points = counts.flatMap((n,day) => Array.from({length:n}, (_,row) => {
+    const k = ++index;
+    const angle = k * 2.4;
+    const radius = Math.sqrt(k)*6.9;
+    const x = 50 + radius*Math.cos(angle) + 4*Math.sin(k);
+    const y = 49 + radius*Math.sin(angle) + 4*Math.cos(k*3);
+    return `<i style="--x:${x}%;--y:${y}%;--column:${(day+.5)*12.5}%;--row:${86-row*5.7}%;--delay:${k*9}ms"></i>`;
+  })).join('');
+  return `<div class="lights ${grouped?'grouped':''}" role="img" aria-label="35 team commits">
+    ${points}<div class="axis">${counts.map((_,i)=>`<span>${i+13}</span>`).join('')}</div>
+  </div>`;
+}
+
+function artwork(id,found) {
+  const {art} = graph[id];
+  if (captions[art]) {
+    const sketch = art === 'imagery' && found;
+    return `<div class="picture ${sketch?'sketch':''}">
+      <img src="assets/${art}.webp" alt="${captions[art]}">
+      ${sketch ? '<div class="fork-map"><span>The inner world</span><span>The world I build</span></div>' : ''}
     </div>`;
-}
-
-function render(focus = true) {
-  const step = path.length;
-  const memory = path[0] === 'm';
-  document.body.dataset.route = step ? (memory ? 'memory' : 'achievements') : '';
-  const chart = !memory && (step === 4 || (step === 3 && path[2] === 'b'));
-  document.body.dataset.view = step === 0 ? 'start' : step === lastStep ? 'result' :
-    chart ? 'chart' : memory ? 'memory' : 'project';
-  visual.hidden = !chart && step !== lastStep;
-  visual.replaceChildren();
-  [intro, firstGuess, fork, explore, identity, results][step](memory);
-  if (chart) drawChart();
-  $('#count').innerHTML = `<b>0${step+1}</b> / 0${chapters.length}`;
-  $('#progress').innerHTML = chapters.map((name,i) =>
-    `<button data-step="${i}" aria-label="${name}" ${i > step ? 'disabled' : ''} ${i === step ? 'aria-current="step"' : ''}><span>${name}</span></button>`
-  ).join('<i></i>');
-  if (focus) {
-    $('#title').focus({preventScroll:true});
-    window.scrollTo(0,0);
   }
+  if (art === 'stars') return lights(false);
+  let body;
+  switch (art) {
+    case 'count':
+      body = `<div class="caps">HIDS · 35 team commits</div>${lights(found)}<p>${found?'April 13–20, 2026 · UTC':'One light per commit · Positions imagined'}</p>`;
+      break;
+    case 'chart':
+      body = `<div class="caps">HIDS · Team history</div><h2>35 commits in 8 days</h2>
+      <div class="bars">${counts.map((n,i)=>`<button data-day="${i}" aria-label="April ${i+13}, ${n} commits" aria-pressed="${i===4}"><i style="height:${n/14*75}%"></i>${i+13}</button>`).join('')}</div>
+      <output aria-live="polite">April 17 · No commits</output>`;
+      break;
+    case 'diff':
+      body = `<div class="caps">Illustration · File comparison</div>
+      <div class="sample">Saved · notes.txt<code>chapter = one</code></div>
+      <div class="sample">Current · notes.txt<code>chapter = <em>${found?'two':'one'}</em></code></div>
+      <output>${found?'Contents differ':'Contents match'}</output>`;
+      break;
+    case 'report':
+      body = `<div class="caps">Illustration · Report wording</div>
+        <div class="sample">Before<h2>Change detected</h2></div>
+        <div class="sample">After<h2>notes.txt changed</h2><p>Compare the current file with its saved copy. The cause is unknown.</p></div>`;
+      break;
+    case 'claims':
+      body = `<div class="caps">A thought experiment</div><h2>No commits</h2>
+        <div class="split">${svg('arrow')}${svg('arrow')}</div>
+        <div class="possibilities"><span>Time off?</span><span>Debugging?</span></div><p>Two guesses about the same three days.</p>`;
+      break;
+  }
+  return `<div class="panel">${body}</div>`;
 }
 
-function travel(next) {
+let trail = [{id:'start'}];
+let current = 0;
+const discovered = (steps,id) => steps.some(step=>step.id === id && step.found);
+function exits(steps) {
+  const node = graph[steps.at(-1).id];
+  return (node.edges || []).filter(edge => !edge[4] || discovered(steps,edge[4]));
+}
+
+// Only allow shared routes that can actually be walked, including any prerequisites.
+function decode(hash) {
+  if (!hash.startsWith('#trail=') || hash.length > 240) return null;
+  const steps = [];
+  for (const token of hash.slice(7).split('.')) {
+    const found = token.endsWith('~');
+    const id = found ? token.slice(0,-1) : token;
+    const previous = graph[steps.at(-1)?.id];
+    if (!Object.hasOwn(graph,id) || (found && !graph[id].find)) return null;
+    if (!previous ? id !== 'start' : previous.flow !== id && !exits(steps).some(edge => edge[0] === id)) return null;
+    steps.push({id,found});
+  }
+  return graph[steps.at(-1)?.id]?.meaning ? steps : null;
+}
+
+function pathList(steps,interactive = false) {
+  return `<ol class="route-list">${steps.map(({id,found},i) => {
+    const node = graph[id];
+    const label = interactive ? `<button data-index="${i}">${node.name}</button>` : node.name;
+    return `<li>${label}${found ? `<small>${node.find[1]}</small>` : ''}</li>`;
+  }).join('')}</ol>`;
+}
+
+function ending(steps) {
+  const outcome = graph[steps.at(-1).id];
+  const shared = decode(location.hash);
+  const impacts = steps.map(step => graph[step.id].impact).filter(Boolean);
+  const taken = new Set(steps.map(step=>step.id));
+  const alternatives = steps.flatMap((step,i) => exits(steps.slice(0,i+1))
+    .filter(([id]) => !taken.has(id) && !graph[id].meaning)
+    .map(([id]) => ({id,from:i})));
+  const {id:again,from} = alternatives.find(edge => edge.id === outcome.again) || alternatives.at(-1);
+  return `<div class="copy">
+    <div class="tag">Perspective explored</div>
+    <h2 class="display">The <em>${outcome.name.slice(4)}</em></h2>
+    <p class="meaning">${outcome.meaning}</p>
+    ${impacts.map(impact => `<p>${impact}</p>`).join('')}
+    <p><strong>${outcome.question}</strong></p>
+    <div class="actions">
+      <button class="choice" data-share>Share my trail ${svg('arrow')}</button>
+      <button class="choice" data-fork="${from}" data-again="${again}">Explore ${graph[again].name.toLowerCase()} ${svg('arrow')}</button>
+    </div>
+    <div class="subtle"><button data-reset>↺ Start over</button>${shared?'<button data-compare>Compare trails →</button>':''}</div>
+  </div>
+  <div class="panel recap"><div class="caps">Your trail</div>${pathList(steps,true)}
+    <p>Another path · ${graph[again].name}</p>
+  </div>`;
+}
+
+function options(steps) {
+  const node = graph[steps.at(-1).id];
+  if (node.flow) return `<button class="continue" data-next>↓ &nbsp; ${graph[node.flow].name}</button>`;
+  return `<div class="actions">${exits(steps).map(([id,title,caption,icon])=>`
+    <button class="choice" data-to="${id}">${icon?svg(icon):''}
+      <span>${title}${caption?`<small>${caption}</small>`:''}</span>${svg('arrow')}
+    </button>`).join('')}</div>`;
+}
+
+function scene(steps) {
+  const {id,found} = steps.at(-1);
+  const node = graph[id];
+  const section = document.createElement('section');
+  section.id = id;
+  section.tabIndex = -1;
+  section.setAttribute('aria-label',node.name);
+  if (node.meaning) {
+    section.className = 'conclusion';
+    section.innerHTML = ending(steps);
+    return section;
+  }
+  const context = Object.keys(node.context || {}).find(key=>discovered(steps,key));
+  const heading = id === 'start' ? 'h1' : 'h2';
+  section.innerHTML = `<div class="copy">
+    <div class="tag">${node.tag}</div>
+    <${heading} class="display">${node.title[0]}<br><em>${node.title[1]}</em></${heading}>
+    ${context ? `<p class="context">${node.context[context]}</p>` : ''}
+    <p>${node.text}</p>${node.note ? `<p>${node.note}</p>` : ''}
+    ${node.find ? `<div class="discovery" aria-live="polite">${found?`<p>${node.find[2]}</p>`:`<button data-discover>＋ ${node.find[0]}</button>`}</div>`:''}
+    <div class="directions">${options(steps)}</div>
+    ${id === 'start' && decode(location.hash) ? '<p class="context">A friend shared a trail. Compare it with yours at the end.</p>' : ''}
+  </div>
+  <div class="visual">${artwork(id,found)}</div>`;
+  return section;
+}
+
+function updateProgress() {
+  const index = [...main.children].findLastIndex(el => el.getBoundingClientRect().top <= innerHeight * .48);
+  if (index < 0 || current === index) return;
+  current = index;
+  for (const button of document.querySelectorAll('#progress button')) {
+    if (+button.dataset.index === current) button.setAttribute('aria-current','step');
+    else button.removeAttribute('aria-current');
+  }
+  const done = graph[trail[current].id].meaning;
+  $('#position').textContent = done ? 'End' : '0'+(current+1);
+  $('footer').classList.toggle('show-cycle',current === 0 || !!done);
+}
+
+function progress() {
+  $('#progress').innerHTML = trail.map(({id},i) =>
+    `<button data-index="${i}" aria-label="${graph[id].name}" title="${graph[id].name}"></button>`
+  ).join('<i></i>');
+  current = -1;
+  updateProgress();
+}
+
+function go(index) {
   dialog.close();
-  path = next;
-  history.pushState({path}, '', location.href);
-  render();
+  const target = main.children[index];
+  target.focus({preventScroll:true});
+  target.scrollIntoView({block:'start'});
+}
+
+function render(from = 0) {
+  while (main.children.length > from) main.lastElementChild.remove();
+  for (let i=from; i<trail.length; i++) main.append(scene(trail.slice(0,i+1)));
+  for (const button of main.querySelectorAll('[data-to]')) {
+    const i = trail.findIndex(step=>step.id === button.closest('section').id);
+    button.setAttribute('aria-pressed',trail[i+1]?.id === button.dataset.to);
+  }
+  progress();
+}
+
+function branch(index,id) {
+  const prefix = trail.slice(0,index+1);
+  if (!exits(prefix).some(edge=>edge[0] === id)) return;
+  if (trail[index+1]?.id !== id) {
+    history.replaceState({trail,index},'');
+    trail = prefix;
+    // Uninterrupted story beats scroll together. Only a fork needs a click.
+    while (id) {
+      trail.push({id});
+      id = graph[id].flow;
+    }
+    render(index+1);
+    history.pushState({trail,index:index+1},'');
+  }
+  go(index+1);
   chime();
 }
-history.replaceState({path}, '', location.href);
-window.addEventListener('popstate', e => {
-  dialog.close();
-  friend = sharedPath();
-  path = e.state?.path || '';
-  render();
-});
-window.addEventListener('hashchange', () => {
-  if (friend !== sharedPath()) {
-    friend = sharedPath();
-    path = '';
-    render();
-  }
-});
+
+function discover(index) {
+  const step = trail[index];
+  const node = graph[step.id];
+  step.found = true;
+  const section = main.children[index];
+  if (step.id === 'count') {
+    section.querySelector('.lights').classList.add('grouped');
+    section.querySelector('.panel p').textContent = 'April 13–20, 2026 · UTC';
+  } else section.querySelector('.visual').innerHTML = artwork(step.id,true);
+  section.querySelector('.discovery').innerHTML = `<p>${node.find[2]}</p>`;
+  section.querySelector('.directions').innerHTML = options(trail.slice(0,index+1));
+  render(index+1);
+  history.replaceState({trail,index},'');
+  section.querySelector('.directions button').focus({preventScroll:true});
+  section.querySelector('.directions').scrollIntoView({block:'nearest'});
+  chime();
+}
 
 function openDialog(title, html) {
   $('#dialog-title').textContent = title;
@@ -85,22 +343,18 @@ function openDialog(title, html) {
 }
 $('#close').onclick = () => dialog.close();
 $('#trail').onclick = () => {
-  const names = labels(path);
-  openDialog('Your trail', `<p>Revisit a step to choose again.</p>${chapters.map((chapter, i) =>
-    `<button class="stop" data-step="${i}" ${i > path.length ? 'disabled' : ''}>
-      <span>0${i+1} &nbsp; ${chapter}</span>${i < path.length ? names[i] : i === path.length ? 'You are here' : 'Ahead'}
-    </button>`).join('')}`);
+  openDialog('Your trail', `<p>Return to a scene to take another path.</p>${pathList(trail.slice(0,current+1),true)}`);
 };
 
-function openShare() {
+function openShare(atEnd = false) {
   const url = new URL(location.href);
-  const complete = path.length === lastStep;
-  url.hash = complete ? path : '';
+  const complete = atEnd || graph[trail[current].id].meaning;
+  url.hash = complete ? 'trail='+trail.map(step=>step.id+(step.found?'~':'')).join('.') : '';
   if (!['http:', 'https:'].includes(url.protocol) || ['localhost','127.0.0.1'].includes(url.hostname)) {
     url.href = 'https://maxcioan.github.io/Mychoice/' + url.hash;
   }
   openDialog(complete ? 'Share your trail' : 'Share the story',
-    `<p>${complete ? 'This link includes your choices. Your friend can compare them with theirs at the end.' : 'Invite someone to choose their own path. You can share your answers after the reveal.'}</p>
+    `<p>${complete ? 'Your friend can compare your route and discoveries with theirs at the end.' : 'Invite someone to choose their own path. You can share your trail at the end.'}</p>
     <input aria-label="Share link" readonly>
     <div class="actions"><button class="choice" id="copy">Copy link</button>
     ${navigator.share ? '<button class="choice" id="send">Share via…</button>' : ''}</div>`);
@@ -121,31 +375,14 @@ function openShare() {
     catch (e) { if (e.name !== 'AbortError') input.select(); }
   };
 }
-$('#share').onclick = openShare;
+$('#share').onclick = () => openShare();
 
-document.addEventListener('click', event => {
-  const el = event.target.closest('button');
-  if (!el) return;
-  const data = el.dataset;
-  if (data.route) travel(data.route);
-  else if (data.choice) travel(path + data.choice);
-  else if (data.step !== undefined) travel(path.slice(0,Number(data.step)));
-  else if ('back' in data) travel(path.slice(0,-1));
-  else if ('reset' in data) travel('');
-  else if ('share' in data) openShare();
-  else if (data.day !== undefined) showDay(Number(data.day));
-});
-document.addEventListener('keydown', e => {
-  if (dialog.open || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-  if (e.key === 'ArrowLeft' && path && !e.target.closest('.bars')) travel(path.slice(0,-1));
-  if (['1','2','3'].includes(e.key)) story.querySelectorAll('.actions [data-choice]')[Number(e.key)-1]?.click();
-});
 
 let audio;
 let sound = false;
 function chime() {
   if (!sound) return;
-  [220,330,440,554.37].slice(0, path.length+1).forEach((freq,i) => {
+  [220,330,440,554.37].slice(0, current+1).forEach((freq,i) => {
     const tone = audio.createOscillator();
     const volume = audio.createGain();
     const start = audio.currentTime + i*.12;
@@ -173,225 +410,49 @@ for (let i=0;i<80;i++) {
   $('#dust').append(star);
 }
 
-const routes = {
-  m: {
-    name: 'Memory', title: ['My first', 'games.'],
-    intro: 'I came for the games. I stayed because I wanted to know what made them run.',
-    question: 'How old was I when I started wondering how computers worked?',
-    options: ['Age 7', 'Age 13', 'Age 16'], correct: 'a',
-    reveal: ['I was', 'seven.'],
-    detail: 'That question followed me from building my first gaming PC to experimenting with a computer small enough to fit in my hand.',
-    fork: 'Which memory should we open?', choices: ['My gaming PC', 'Raspberry Pi', 'Favorite film'],
-    topics: {
-      a: {
-        title: ['My first', 'PC build.'],
-        intro: 'Building my own PC turned “make it faster” into a much better question. Which part is slowing me down?',
-        question: 'Imagine a game runs smoothly but takes forever to load from a hard drive. What would you upgrade first?',
-        options: ['Graphics card', 'Storage', 'Cooling'], correct: 'b',
-        reveal: ['A faster', 'drive.'],
-        detail: 'I’d try a solid-state drive. The clue was the wait before the game started. Once it loaded, the graphics were fine.',
-        ending: 'You followed me inside my first gaming PC. I still like that moment when a vague problem becomes a question I can actually test.'
-      },
-      b: {
-        title: ['A tiny', 'computer.'],
-        intro: 'The Raspberry Pi gave me a place to try things, break them and start again. Even installing the operating system became an experiment.',
-        question: 'Which operating system also became the home of my security lab?',
-        options: ['Windows', 'macOS', 'Linux'], correct: 'c',
-        reveal: ['I chose', 'Linux.'],
-        detail: 'With Linux I could watch files and services change as I worked. Later, I built a tool to keep track of those changes.',
-        ending: 'You picked the little board that let me experiment. The same curiosity led me to build a Linux monitor of my own.'
-      },
-      c: {
-        title: ['A film', 'I remember.'],
-        intro: 'Games got me interested in computers. One film put a question about identity at the center of that interest.',
-        question: 'Which tech film did I pick as my favorite?',
-        options: ['Who Am I', 'The Matrix', 'Tron'], correct: 'a',
-        reveal: ['Who', 'Am I?'],
-        detail: 'My favorite is “Who Am I: No System Is Safe.” It leaves me wondering how much a screen can tell you about someone.',
-        ending: 'You reached my favorite film and its question about identity. My memories are real, even when the scenes on screen are imagined.'
-      }
-    }
-  },
-  p: {
-    name: 'Achievements', title: ['My Linux', 'monitor.'],
-    intro: 'I built HIDS, a tool that spots changes on a Linux computer. Each time I saved a set of changes to GitHub, it left a record called a commit.',
-    question: 'How many commits did I make from April 13 to 20, 2026?',
-    options: ['8 commits', '35 commits', '60 commits'], correct: 'b',
-    reveal: ['35 commits', 'in 8 days.'],
-    detail: 'I made the alerts easier to read and cut down on noise. The history of the build tells another story about how the work unfolded.',
-    fork: 'Which part would you like to explore?', choices: ['Better alerts', 'Commit chart', 'Time spent'],
-    topics: {
-      a: {
-        title: ['An alert', 'worth reading.'],
-        intro: 'I wanted my monitor to tell me when a file changed. Imagine it checks the file at noon and again at midnight.',
-        question: 'What should it keep from the first check to spot a change?',
-        options: ['File name', 'File fingerprint', 'Folder name'], correct: 'b',
-        reveal: ['A digital', 'fingerprint.'],
-        detail: 'A file can keep its name even when its contents change. Comparing fingerprints helped me find changes worth reporting.',
-        ending: 'You followed the work behind the alerts. The improvement I care about most is how quickly someone can see what changed.'
-      },
-      b: {
-        title: ['Read the', 'chart.'],
-        intro: 'Each bar shows how many commits I made that day. Select a date to see its count.',
-        question: 'On how many of the eight days did I record at least one commit?',
-        options: ['3 days', '5 days', '8 days'], correct: 'b',
-        reveal: ['Five days', 'with commits.'],
-        detail: 'April 17, 18 and 19 have no commits. The chart can’t tell you if I spent those days debugging or took a break.',
-        ending: 'You read the gaps in the chart. Five dates have commits, but the history alone can’t measure the time or effort behind them.'
-      },
-      c: {
-        title: ['What can', 'we measure?'],
-        intro: 'A single commit could fix a typo or save an entire day’s work.',
-        question: 'What can 35 commits tell you for sure?',
-        options: ['Hours worked', 'Bugs fixed', 'Changes saved'], correct: 'c',
-        reveal: ['35 sets', 'of changes.'],
-        detail: 'The history counts saved versions. It takes a closer look at each one to understand what I improved.',
-        ending: 'You explored what the numbers leave out. For me, the achievement was getting a Linux monitor to explain what changed.'
-      }
-    }
+
+function restart() {
+  trail = [{id:'start'}];
+  render();
+  history.pushState({trail,index:0},'');
+  go(0);
+}
+
+document.addEventListener('click', event => {
+  const button = event.target.closest('button');
+  if (!button) return;
+  const d = button.dataset;
+  const index = trail.findIndex(step=>step.id === button.closest('section')?.id);
+  if (d.to) branch(index,d.to);
+  else if ('next' in d) go(index+1);
+  else if ('discover' in d) discover(index);
+  else if ('index' in d) go(+d.index);
+  else if ('fork' in d) branch(+d.fork,d.again);
+  else if ('share' in d) openShare(true);
+  else if ('reset' in d) restart();
+  else if ('compare' in d) {
+    const other = decode(location.hash);
+    if (other) openDialog('Two trails', `<p>Your route</p>${pathList(trail)}<p>Shared route</p>${pathList(other)}`);
+  } else if ('day' in d) {
+    const bars = button.closest('.bars');
+    for (const bar of bars.children) bar.setAttribute('aria-pressed',bar===button);
+    const n = counts[d.day];
+    bars.nextElementSibling.textContent = `April ${+d.day+13} · ${n || 'No'} commit${n === 1 ? '' : 's'}`;
   }
-};
+});
 
-function ask(title, text, question, options, keys = 'abc', note = '') {
-  const route = routes[path[0]];
-  story.innerHTML = heading(route.name + (note ? ' · ' + note : ''), ...title) + `
-    <p>${text}</p>
-    <p><strong>${question}</strong></p>
-    <div class="actions ${options.length === 3 ? 'three' : ''}">
-      ${options.map((option,i) => choose(keys[i],option)).join('')}
-    </div>${path.length === 2 ? '<div class="subtle"><button data-back>← Back</button></div>' : skip}`;
-}
-
-function feedback(answer, correct) {
-  return answer === correct ? 'You got it' : 'The answer';
-}
-
-function firstGuess() {
-  const route = routes[path[0]];
-  ask(route.title,route.intro,route.question,route.options);
-}
-
-function fork() {
-  const route = routes[path[0]];
-  ask(route.reveal,route.detail,route.fork,route.choices,'abc',feedback(path[1],route.correct));
-}
-
-function explore() {
-  const topic = routes[path[0]].topics[path[2]];
-  ask(topic.title,topic.intro,topic.question,topic.options);
-}
-
-function identity() {
-  const topic = routes[path[0]].topics[path[2]];
-  ask(topic.reveal,topic.detail,'Is Max a real person or a character invented for this story?',
-    ['A real person', 'A character'],'rf',feedback(path[3],topic.correct));
-}
-
-function drawChart() {
-  visual.innerHTML = `<div class="panel">
-    <div class="caps">HIDS · April 2026</div>
-    <h2>35 commits in 8 days</h2>
-    <div class="bars" aria-label="Daily commits in April">
-    ${counts.map((n,i) => `<button data-day="${i}" aria-label="April ${i+13}, ${n} commits" aria-pressed="${!i}">
-      <i style="height:${n/14*75}%"></i>${i+13}</button>`).join('')}
-    </div>
-    <output id="day" aria-live="polite"></output>
-    <p>Each commit records a saved change. A quiet day could mean hours of debugging.</p>
-    <a target="_blank" rel="noopener" href="${source}/commits/178ad91733ea434d935f4f3abbe2bd22d231f9dd/">View commit history ↗</a>
-  </div>`;
-  showDay(0);
-}
-
-function showDay(i) {
-  for (const bar of visual.querySelectorAll('button')) bar.setAttribute('aria-pressed', Number(bar.dataset.day) === i);
-  $('#day').textContent = `April ${13+i} · ${counts[i] || 'No'} commit${counts[i] === 1 ? '' : 's'}`;
-}
-
-function labels(code, legacy = false) {
-  const route = routes[code[0]];
-  if (!route) return [];
-  const pick = (options,key) => key === 's' ? 'Skipped' : options?.['abc'.indexOf(key)];
-  return [
-    route.name,
-    pick(route.options,code[1]),
-    legacy ? '—' : pick(route.choices,code[2]),
-    legacy ? '—' : pick(route.topics[code[2]]?.options,code[3]),
-    {r:'Real', f:'Character', s:'Skipped'}[legacy ? code[2] : code[4]]
-  ];
-}
-
-function results(memory) {
-  const route = routes[path[0]];
-  const you = labels(path);
-  const other = friend && labels(friend, friend.length === 3);
-  const conclusion = {r:'You guessed right',f:'The answer',s:'The reveal'}[path[4]];
-  const next = memory ? 'p' : 'm';
-  story.innerHTML = heading(route.name + ' · ' + conclusion, 'I’m real.', 'I’m Max.') + `
-    <p>${route.topics[path[2]].ending}</p>
-    <p>${friend ? (friend[0] === path[0] ? 'You started on the same path. See where your choices led.' : 'You took different paths, so you saw different questions.') :
-    memory ? 'Want to see what I built with that curiosity?' : 'Want to find out where it all started?'}</p>
-    <div class="actions">
-      <button class="choice" data-share>Share my trail ${svg('arrow')}</button>
-      <button class="choice" data-route="${next}">Try ${routes[next].name} ${svg('arrow')}</button>
-    </div>
-    <div class="subtle"><button data-back>← Back</button><button data-reset>Start over</button>${projectLink}</div>`;
-  visual.innerHTML = `<div class="panel">
-    <div class="caps">${friend ? 'Trail comparison' : 'Your trail'}</div>
-    <table><thead><tr><th>Step</th><th>You</th>${other ? '<th>Shared trail</th>' : ''}</tr></thead>
-    <tbody>${['Path','First guess','Topic','Second guess','Identity'].map((label,i)=> `<tr><th>${label}</th><td>${you[i]}</td>${other ? `<td>${other[i]}</td>` : ''}</tr>`).join('')}</tbody></table>
-    <p>${friend.length === 3 ? 'A dash means the earlier story didn’t include that question.' : friend ? 'Share your trail to send your choices back.' : 'Share your link with a friend. They’ll see your picks alongside theirs after the reveal.'}</p>
-    <div id="community"></div>
-  </div>`;
-  community(path);
-}
-
-async function community(code) {
-  const panel = $('#community');
-  if (!document.body.dataset.poll) return;
-  const key = 'mychoice-v1-submitted';
-  let voted = false;
-  try { voted = !!localStorage.getItem(key); } catch {}
-  const report = document.createElement('div');
-  report.setAttribute('role','status');
-  panel.append(report);
-  const submit = document.createElement('button');
-  submit.className = 'choice';
-  submit.textContent = 'Include my trail anonymously';
-  if (!voted) panel.append(submit);
-  async function load(save) {
-    submit.disabled = true;
-    try {
-      const request = save ? {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({code})} : {};
-      const response = await fetch('./api/trails', request);
-      if (!response.ok) throw Error();
-      const stats = await response.json();
-      if (save) {
-        submit.remove();
-        try { localStorage.setItem(key,'yes'); } catch {}
-      }
-      report.replaceChildren();
-      if (stats.total) {
-        const same = code[0] === 'm' ? stats.memory : stats.total - stats.memory;
-        const bar = document.createElement('meter');
-        bar.max = stats.total;
-        bar.value = same;
-        bar.setAttribute('aria-label','Same starting point');
-        report.append(`${same} of ${stats.total} submitted trails started like yours.`, bar);
-        const answered = stats.real + stats.fictional;
-        if (answered >= 5 && code.at(-1) !== 's') {
-          const matches = code.at(-1) === 'r' ? stats.real : stats.fictional;
-          const identity = document.createElement('p');
-          identity.textContent = `${matches} of ${answered} identity guesses matched yours. Skips are excluded.`;
-          report.append(identity);
-        }
-      } else {
-        report.textContent = 'Group results appear after five shared responses.';
-      }
-    } catch { report.textContent = 'Group results are unavailable. Your trail still works.'; }
-    finally { submit.disabled = false; }
-  }
-  submit.onclick = () => load(true);
-  await load(false);
-}
-
-render(false);
+document.addEventListener('keydown', event => {
+  if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+  if (event.key === 'ArrowLeft' && current > 0) go(current-1);
+  if (['1','2'].includes(event.key)) main.children[current].querySelectorAll('[data-to]')[+event.key-1]?.click();
+});
+window.addEventListener('scroll',updateProgress,{passive:true});
+window.addEventListener('resize',updateProgress);
+history.scrollRestoration = 'manual';
+window.addEventListener('popstate',event=>{
+  trail = event.state?.trail || [{id:'start'}];
+  render();
+  go(event.state?.index || 0);
+});
+history.replaceState({trail,index:0},'');
+render();
