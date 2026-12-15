@@ -2,17 +2,18 @@ const $ = selector => document.querySelector(selector);
 const story = $('#story');
 const visual = $('#visual');
 const dialog = $('dialog');
-const chapters = ['Start', 'Story', 'Guess', 'Reveal'];
+const chapters = ['Start', 'Guess', 'Topic', 'Explore', 'Identity', 'Reveal'];
+const lastStep = chapters.length - 1;
 const source = 'https://github.com/MaxCIoan/HIDS-Project';
-const sharedPath = () => /^#([mp][abs][rfs])$/.exec(location.hash)?.[1] || '';
+// Earlier shared links contain only the opening choice, first guess and identity.
+const sharedPath = () => /^#([mp](?:[abcs][abc][abcs]|[abs])[rfs])$/.exec(location.hash)?.[1] || '';
 let friend = sharedPath();
 const counts = [14, 12, 4, 4, 0, 0, 0, 1]; // UTC author dates, 13–20 April
 let path = '';
 const icons = {
   memory: '<path d="M8 5h8c3 0 4 2 5 6l1 5c.6 3.3-2.5 4.5-4.3 2.5L15 16H9l-2.7 2.5C4.5 20.5 1.4 19.3 2 16l1-5c1-4 2-6 5-6Z"/><path d="M6 11h4m-2-2v4m7-1h.1m2-2h.1"/>',
-  project: '<rect x="2" y="4" width="20" height="16" rx="3"/><path d="m6 9 3 3-3 3m6 0h5"/>',
-  arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>',
-  replay: '<path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/>'
+  trophy: '<path d="M6 3h12v5a6 6 0 0 1-12 0ZM6 5H2v2a5 5 0 0 0 5 5m11-7h4v2a5 5 0 0 1-5 5m-5 2v4m-5 3h10m-8 0 1-3h4l1 3"/>',
+  arrow: '<path d="M3 12h17m-6-6 6 6-6 6"/>'
 };
 const svg = key => `<svg aria-hidden="true" viewBox="0 0 24 24">${icons[key]}</svg>`;
 const choose = (key, label, icon, caption) => `
@@ -21,27 +22,31 @@ const choose = (key, label, icon, caption) => `
   </button>`;
 const heading = (tag, line, accent) => `<div class="tag">${tag}</div>
   <h1 id="title" tabindex="-1">${line}<br><em>${accent}</em></h1>`;
-const skip = '<div class="subtle"><button data-back>← Back</button><button data-choice="s">Skip this guess →</button></div>';
+const skip = '<div class="subtle"><button data-back>← Back</button><button data-choice="s">Skip →</button></div>';
 const projectLink = `<a href="${source}" target="_blank" rel="noopener">Explore HIDS on GitHub ↗</a>`;
 
 function intro() {
   story.innerHTML = heading('An interactive portfolio', 'My story.', 'Your choice.') + `
-    <p>${friend ? 'A trail was shared with you. Choose your own path, then see where the two of you agree.' :
-      'A childhood memory. A project built from curiosity.<br>Where would you like to begin?'}</p>
+    <p>${friend ? 'A friend shared their trail. Choose your own path and compare your answers at the end.' :
+      'Would you like to see how I got into computers or what I’ve built since then?'}</p>
     <div class="actions">
-      ${choose('m', 'The memory', 'memory', 'How it started')}
-      ${choose('p', 'The project', 'project', 'What I built')}
+      ${choose('m', 'Memory', 'memory', 'Games & my first PC')}
+      ${choose('p', 'Achievements', 'trophy', 'My Linux security lab')}
     </div>`;
 }
 
 function render(focus = true) {
   const step = path.length;
   const memory = path[0] === 'm';
-  document.body.dataset.view = ['start', memory ? 'memory' : 'project', 'chart', 'result'][step];
-  visual.hidden = step < 2;
+  document.body.dataset.route = step ? (memory ? 'memory' : 'achievements') : '';
+  const chart = !memory && (step === 4 || (step === 3 && path[2] === 'b'));
+  document.body.dataset.view = step === 0 ? 'start' : step === lastStep ? 'result' :
+    chart ? 'chart' : memory ? 'memory' : 'project';
+  visual.hidden = !chart && step !== lastStep;
   visual.replaceChildren();
-  [intro, firstGuess, evidence, results][step](memory);
-  $('#count').innerHTML = `<b>0${step+1}</b> / 04`;
+  [intro, firstGuess, fork, explore, identity, results][step](memory);
+  if (chart) drawChart();
+  $('#count').innerHTML = `<b>0${step+1}</b> / 0${chapters.length}`;
   $('#progress').innerHTML = chapters.map((name,i) =>
     `<button data-step="${i}" aria-label="${name}" ${i > step ? 'disabled' : ''} ${i === step ? 'aria-current="step"' : ''}><span>${name}</span></button>`
   ).join('<i></i>');
@@ -89,12 +94,13 @@ $('#trail').onclick = () => {
 
 function openShare() {
   const url = new URL(location.href);
-  url.hash = path.length === 3 ? path : '';
-  if (url.protocol === 'file:') {
+  const complete = path.length === lastStep;
+  url.hash = complete ? path : '';
+  if (!['http:', 'https:'].includes(url.protocol) || ['localhost','127.0.0.1'].includes(url.hostname)) {
     url.href = 'https://maxcioan.github.io/Mychoice/' + url.hash;
   }
-  openDialog(path.length === 3 ? 'Share your trail' : 'Share the story',
-    `<p>${path.length === 3 ? 'This link includes your choices. Your friend can compare them with theirs at the end.' : 'Invite someone to choose their own path. You can share your answers after the reveal.'}</p>
+  openDialog(complete ? 'Share your trail' : 'Share the story',
+    `<p>${complete ? 'This link includes your choices. Your friend can compare them with theirs at the end.' : 'Invite someone to choose their own path. You can share your answers after the reveal.'}</p>
     <input aria-label="Share link" readonly>
     <div class="actions"><button class="choice" id="copy">Copy link</button>
     ${navigator.share ? '<button class="choice" id="send">Share via…</button>' : ''}</div>`);
@@ -121,7 +127,8 @@ document.addEventListener('click', event => {
   const el = event.target.closest('button');
   if (!el) return;
   const data = el.dataset;
-  if (data.choice) travel(path + data.choice);
+  if (data.route) travel(data.route);
+  else if (data.choice) travel(path + data.choice);
   else if (data.step !== undefined) travel(path.slice(0,Number(data.step)));
   else if ('back' in data) travel(path.slice(0,-1));
   else if ('reset' in data) travel('');
@@ -131,7 +138,7 @@ document.addEventListener('click', event => {
 document.addEventListener('keydown', e => {
   if (dialog.open || e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
   if (e.key === 'ArrowLeft' && path && !e.target.closest('.bars')) travel(path.slice(0,-1));
-  if (['1','2'].includes(e.key)) story.querySelectorAll('[data-choice]')[Number(e.key)-1]?.click();
+  if (['1','2','3'].includes(e.key)) story.querySelectorAll('.actions [data-choice]')[Number(e.key)-1]?.click();
 });
 
 let audio;
@@ -166,26 +173,121 @@ for (let i=0;i<80;i++) {
   $('#dust').append(star);
 }
 
-function firstGuess(memory) {
-  story.innerHTML = memory ?
-    heading('The memory', 'Behind the', 'screen.') + `
-    <p>Playing PC games made me wonder what was happening behind the screen. Eventually, I built my own gaming PC.</p>
-    <p><strong>How old was I when games first got me curious?</strong></p>
-    <div class="actions">${choose('a','Seven')}${choose('b','Thirteen')}</div>` + skip :
-    heading('The project · HIDS', 'What changed', 'overnight?') + `
-    <p>I built a Linux monitor that remembers what files looked like and flags changes. The tricky part was making the alerts worth reading.</p>
-    <p><strong>How many changes did I commit to GitHub over eight days?</strong></p>
-    <div class="actions">${choose('a','Eight')}${choose('b','Thirty-five')}</div>` + skip;
+const routes = {
+  m: {
+    name: 'Memory', title: ['My first', 'games.'],
+    intro: 'I came for the games. I stayed because I wanted to know what made them run.',
+    question: 'How old was I when I started wondering how computers worked?',
+    options: ['Age 7', 'Age 13', 'Age 16'], correct: 'a',
+    reveal: ['I was', 'seven.'],
+    detail: 'That question followed me from building my first gaming PC to experimenting with a computer small enough to fit in my hand.',
+    fork: 'Which memory should we open?', choices: ['My gaming PC', 'Raspberry Pi', 'Favorite film'],
+    topics: {
+      a: {
+        title: ['My first', 'PC build.'],
+        intro: 'Building my own PC turned “make it faster” into a much better question. Which part is slowing me down?',
+        question: 'Imagine a game runs smoothly but takes forever to load from a hard drive. What would you upgrade first?',
+        options: ['Graphics card', 'Storage', 'Cooling'], correct: 'b',
+        reveal: ['A faster', 'drive.'],
+        detail: 'I’d try a solid-state drive. The clue was the wait before the game started. Once it loaded, the graphics were fine.',
+        ending: 'You followed me inside my first gaming PC. I still like that moment when a vague problem becomes a question I can actually test.'
+      },
+      b: {
+        title: ['A tiny', 'computer.'],
+        intro: 'The Raspberry Pi gave me a place to try things, break them and start again. Even installing the operating system became an experiment.',
+        question: 'Which operating system also became the home of my security lab?',
+        options: ['Windows', 'macOS', 'Linux'], correct: 'c',
+        reveal: ['I chose', 'Linux.'],
+        detail: 'With Linux I could watch files and services change as I worked. Later, I built a tool to keep track of those changes.',
+        ending: 'You picked the little board that let me experiment. The same curiosity led me to build a Linux monitor of my own.'
+      },
+      c: {
+        title: ['A film', 'I remember.'],
+        intro: 'Games got me interested in computers. One film put a question about identity at the center of that interest.',
+        question: 'Which tech film did I pick as my favorite?',
+        options: ['Who Am I', 'The Matrix', 'Tron'], correct: 'a',
+        reveal: ['Who', 'Am I?'],
+        detail: 'My favorite is “Who Am I: No System Is Safe.” It leaves me wondering how much a screen can tell you about someone.',
+        ending: 'You reached my favorite film and its question about identity. My memories are real, even when the scenes on screen are imagined.'
+      }
+    }
+  },
+  p: {
+    name: 'Achievements', title: ['My Linux', 'monitor.'],
+    intro: 'I built HIDS, a tool that spots changes on a Linux computer. Each time I saved a set of changes to GitHub, it left a record called a commit.',
+    question: 'How many commits did I make from April 13 to 20, 2026?',
+    options: ['8 commits', '35 commits', '60 commits'], correct: 'b',
+    reveal: ['35 commits', 'in 8 days.'],
+    detail: 'I made the alerts easier to read and cut down on noise. The history of the build tells another story about how the work unfolded.',
+    fork: 'Which part would you like to explore?', choices: ['Better alerts', 'Commit chart', 'Time spent'],
+    topics: {
+      a: {
+        title: ['An alert', 'worth reading.'],
+        intro: 'I wanted my monitor to tell me when a file changed. Imagine it checks the file at noon and again at midnight.',
+        question: 'What should it keep from the first check to spot a change?',
+        options: ['File name', 'File fingerprint', 'Folder name'], correct: 'b',
+        reveal: ['A digital', 'fingerprint.'],
+        detail: 'A file can keep its name even when its contents change. Comparing fingerprints helped me find changes worth reporting.',
+        ending: 'You followed the work behind the alerts. The improvement I care about most is how quickly someone can see what changed.'
+      },
+      b: {
+        title: ['Read the', 'chart.'],
+        intro: 'Each bar shows how many commits I made that day. Select a date to see its count.',
+        question: 'On how many of the eight days did I record at least one commit?',
+        options: ['3 days', '5 days', '8 days'], correct: 'b',
+        reveal: ['Five days', 'with commits.'],
+        detail: 'April 17, 18 and 19 have no commits. The chart can’t tell you if I spent those days debugging or took a break.',
+        ending: 'You read the gaps in the chart. Five dates have commits, but the history alone can’t measure the time or effort behind them.'
+      },
+      c: {
+        title: ['What can', 'we measure?'],
+        intro: 'A single commit could fix a typo or save an entire day’s work.',
+        question: 'What can 35 commits tell you for sure?',
+        options: ['Hours worked', 'Bugs fixed', 'Changes saved'], correct: 'c',
+        reveal: ['35 sets', 'of changes.'],
+        detail: 'The history counts saved versions. It takes a closer look at each one to understand what I improved.',
+        ending: 'You explored what the numbers leave out. For me, the achievement was getting a Linux monitor to explain what changed.'
+      }
+    }
+  }
+};
+
+function ask(title, text, question, options, keys = 'abc', note = '') {
+  const route = routes[path[0]];
+  story.innerHTML = heading(route.name + (note ? ' · ' + note : ''), ...title) + `
+    <p>${text}</p>
+    <p><strong>${question}</strong></p>
+    <div class="actions ${options.length === 3 ? 'three' : ''}">
+      ${options.map((option,i) => choose(keys[i],option)).join('')}
+    </div>${path.length === 2 ? '<div class="subtle"><button data-back>← Back</button></div>' : skip}`;
 }
 
-function evidence(memory) {
-  const correct = path[1] === (memory ? 'a' : 'b');
-  const message = path[1] === 's' ? 'The answer' : correct ? 'You got it' : 'A surprise';
-  story.innerHTML = (memory ?
-    heading(message, 'I was', 'seven.') + `<p>Games led me to Raspberry Pi experiments, then Linux. In April 2026 I built HIDS, a tool that spots changes on a Linux computer.</p>` :
-    heading(message, 'Thirty-five', 'commits.') + `<p>That’s eight days of project history. The curiosity behind it goes back to playing PC games at seven and later building my first gaming PC.</p>`) + `
-    <p><strong>Is there a real person behind this story?</strong></p>
-    <div class="actions">${choose('r','A real person')}${choose('f','A fictional character')}</div>${skip}`;
+function feedback(answer, correct) {
+  return answer === correct ? 'You got it' : 'The answer';
+}
+
+function firstGuess() {
+  const route = routes[path[0]];
+  ask(route.title,route.intro,route.question,route.options);
+}
+
+function fork() {
+  const route = routes[path[0]];
+  ask(route.reveal,route.detail,route.fork,route.choices,'abc',feedback(path[1],route.correct));
+}
+
+function explore() {
+  const topic = routes[path[0]].topics[path[2]];
+  ask(topic.title,topic.intro,topic.question,topic.options);
+}
+
+function identity() {
+  const topic = routes[path[0]].topics[path[2]];
+  ask(topic.reveal,topic.detail,'Is Max a real person or a character invented for this story?',
+    ['A real person', 'A character'],'rf',feedback(path[3],topic.correct));
+}
+
+function drawChart() {
   visual.innerHTML = `<div class="panel">
     <div class="caps">HIDS · April 2026</div>
     <h2>35 commits in 8 days</h2>
@@ -205,32 +307,39 @@ function showDay(i) {
   $('#day').textContent = `April ${13+i} · ${counts[i] || 'No'} commit${counts[i] === 1 ? '' : 's'}`;
 }
 
-function labels(code) {
+function labels(code, legacy = false) {
+  const route = routes[code[0]];
+  if (!route) return [];
+  const pick = (options,key) => key === 's' ? 'Skipped' : options?.['abc'.indexOf(key)];
   return [
-    code[0] === 'm' ? 'Memory' : 'Project',
-    code[1] === 's' ? 'Skipped' : (code[0] === 'm' ? {a:'Age 7', b:'Age 13'} : {a:'8 commits', b:'35 commits'})[code[1]],
-    {r:'Real', f:'Fictional', s:'Skipped'}[code[2]]
+    route.name,
+    pick(route.options,code[1]),
+    legacy ? '—' : pick(route.choices,code[2]),
+    legacy ? '—' : pick(route.topics[code[2]]?.options,code[3]),
+    {r:'Real', f:'Character', s:'Skipped'}[legacy ? code[2] : code[4]]
   ];
 }
 
-function results() {
+function results(memory) {
+  const route = routes[path[0]];
   const you = labels(path);
-  const other = friend && labels(friend);
-  const conclusion = {r:'You guessed right',f:'A twist',s:'The reveal'}[path[2]];
-  story.innerHTML = heading(conclusion, 'I’m real.', 'I’m Max.') + `
-    <p>The boy who wondered how games worked grew up to build a tool that asks what changed. These illustrations are imagined. The project is mine.</p>
-    <p>${friend ? (friend[0] === path[0] ? 'You started on the same path.' : 'You took different paths, so you saw different clues.') :
-    'The chart tells you when I saved my work. It took a memory to tell you why I started.'}</p>
+  const other = friend && labels(friend, friend.length === 3);
+  const conclusion = {r:'You guessed right',f:'The answer',s:'The reveal'}[path[4]];
+  const next = memory ? 'p' : 'm';
+  story.innerHTML = heading(route.name + ' · ' + conclusion, 'I’m real.', 'I’m Max.') + `
+    <p>${route.topics[path[2]].ending}</p>
+    <p>${friend ? (friend[0] === path[0] ? 'You started on the same path. See where your choices led.' : 'You took different paths, so you saw different questions.') :
+    memory ? 'Want to see what I built with that curiosity?' : 'Want to find out where it all started?'}</p>
     <div class="actions">
       <button class="choice" data-share>Share my trail ${svg('arrow')}</button>
-      <button class="choice" data-reset>${svg('replay')} Start over</button>
+      <button class="choice" data-route="${next}">Try ${routes[next].name} ${svg('arrow')}</button>
     </div>
-    <div class="subtle"><button data-back>← Back</button>${projectLink}</div>`;
+    <div class="subtle"><button data-back>← Back</button><button data-reset>Start over</button>${projectLink}</div>`;
   visual.innerHTML = `<div class="panel">
     <div class="caps">${friend ? 'Trail comparison' : 'Your trail'}</div>
     <table><thead><tr><th>Step</th><th>You</th>${other ? '<th>Shared trail</th>' : ''}</tr></thead>
-    <tbody>${['Start','First guess','Identity'].map((label,i)=> `<tr><th>${label}</th><td>${you[i]}</td>${other ? `<td>${other[i]}</td>` : ''}</tr>`).join('')}</tbody></table>
-    <p>${friend ? 'Skipped guesses stay unanswered.' : 'Share your link with a friend. They’ll see your picks alongside theirs after the reveal.'}</p>
+    <tbody>${['Path','First guess','Topic','Second guess','Identity'].map((label,i)=> `<tr><th>${label}</th><td>${you[i]}</td>${other ? `<td>${other[i]}</td>` : ''}</tr>`).join('')}</tbody></table>
+    <p>${friend.length === 3 ? 'A dash means the earlier story didn’t include that question.' : friend ? 'Share your trail to send your choices back.' : 'Share your link with a friend. They’ll see your picks alongside theirs after the reveal.'}</p>
     <div id="community"></div>
   </div>`;
   community(path);
@@ -269,8 +378,8 @@ async function community(code) {
         bar.setAttribute('aria-label','Same starting point');
         report.append(`${same} of ${stats.total} submitted trails started like yours.`, bar);
         const answered = stats.real + stats.fictional;
-        if (answered >= 5 && code[2] !== 's') {
-          const matches = code[2] === 'r' ? stats.real : stats.fictional;
+        if (answered >= 5 && code.at(-1) !== 's') {
+          const matches = code.at(-1) === 'r' ? stats.real : stats.fictional;
           const identity = document.createElement('p');
           identity.textContent = `${matches} of ${answered} identity guesses matched yours. Skips are excluded.`;
           report.append(identity);

@@ -39,7 +39,7 @@ createServer(async (req,res) => {
         if (body.length > 64) return end(413);
       }
       const code = JSON.parse(body)?.code;
-      if (typeof code !== 'string' || !/^[mp][abs][rfs]$/.test(code)) return end(400);
+      if (typeof code !== 'string' || !/^[mp](?:[abcs][abc][abcs]|[abs])[rfs]$/.test(code)) return end(400);
       save.run(code);
     } else if (req.method !== 'GET') return end(405);
     const stats = totals.get();
