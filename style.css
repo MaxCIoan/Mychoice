@@ -453,7 +453,31 @@ main #games { max-width:1370px; gap:clamp(14px,2.4dvh,26px) }
 .response .showcase, .final-project .showcase { background:none; border:0; border-top:1px solid var(--line); padding:12px 0; border-radius:0 }
 .response .choice { background:#18120b; align-items:center }
 .response .subtle { margin-top:4px }
+.response .showcase { position:relative }
+.response .showcase::before {
+  content:""; position:absolute; inset:0 0 auto; height:1px;
+  background:linear-gradient(90deg,transparent,var(--gold),transparent);
+  transform-origin:left; animation:edge-light .8s ease-out both;
+}
+@keyframes edge-light { from { opacity:0; transform:scaleX(0) } 60% { opacity:1 } to { opacity:.48; transform:scaleX(1) } }
+.project-label { display:flex; align-items:center; gap:9px }
+.project-label svg { width:20px; height:20px; flex:none }
 .showcase .lesson { border:0; padding:0 }
+.commit-plot .plot-stats { display:flex; flex-wrap:wrap; gap:8px 26px; margin:9px 0 15px; color:var(--muted); font-size:14px }
+.plot-stats strong { color:var(--gold); display:block; font:clamp(34px,4vw,62px)/1.08 var(--serif) }
+.plot-modes { display:flex; gap:5px }
+.plot-modes button { min-height:40px; padding:6px 12px; border:1px solid var(--line); font-size:13px }
+.plot-modes [aria-pressed=true] { border-color:var(--gold); background:#3a2b17; color:var(--gold) }
+.commit-plot .bars { gap:3px; margin:12px 0 }
+.commit-plot .bars i {
+  height:var(--bar-height); transform-origin:bottom;
+  animation:bar-rise .6s var(--bar-delay) cubic-bezier(.2,.8,.2,1) both;
+  transition:height .45s ease, box-shadow .25s;
+}
+@keyframes bar-rise { from { transform:scaleY(0); opacity:.5 } }
+.hids-lenses { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; padding:0; margin-bottom:0; list-style:none }
+.hids-lenses li { border-top:1px solid var(--line); padding-top:7px; font-size:13px }
+.hids-lenses span { display:block; color:var(--muted) }
 .conclusion .copy { align-self:center; position:static }
 .conclusion .personal { margin-top:20px; border:0 }
 .personal p, .reflection p { font-size:15px; margin:9px 0 }

@@ -10,9 +10,9 @@ const activities = {
     question:'What do you see?', skip:'observe',
     mine:'In the HIDS lab, I needed a picture of “normal” before a single change could stand out.',
     moves:[
-      move('A repeating pattern','Structure','Architect','Four rows follow the same rhythm. You started with the arrangement.','observe','reason'),
-      move('A difference','Contrast','Analyst','One diamond breaks the pattern. You picked out the exception.','experiment','test'),
-      move('A collection of objects','Counting','Explorer','Seven across and four down. You can describe the same picture as 28 objects.','count','interpret')
+      move('A repeating pattern','Structure','Architect','You saw the rhythm of four rows.','observe','reason'),
+      move('A difference','Contrast','Analyst','One diamond broke the pattern.','experiment','test'),
+      move('A collection of objects','Counting','Explorer','Seven across, four down. You saw 28 objects.','count','interpret')
     ]
   },
   interpret: {
@@ -21,9 +21,9 @@ const activities = {
     question:'What could this line represent?', skip:'psychology',
     mine:'When I look at our April commit history, I need to know what each mark represents before I can explain a peak.',
     moves:[
-      move('A mountain range','Association','Creator','The outline becomes a landscape. The peaks now have a horizon.','imagine','picture'),
-      move('A chart of activity','Measurement','Analyst','You gave the line axes. We’d still need labels to know what went up.','observe','rethink'),
-      move('A route through a map','Direction','Explorer','With a beginning and an end, each turn becomes part of a journey.','imagery','reason')
+      move('A mountain range','Association','Creator','The peaks became a landscape.','imagine','picture'),
+      move('A chart of activity','Measurement','Analyst','You added axes. The labels are still unknown.','observe','rethink'),
+      move('A route through a map','Direction','Explorer','You turned peaks into stops along a route.','imagery','reason')
     ]
   },
   picture: {
@@ -32,9 +32,9 @@ const activities = {
     question:'Connect these five lights.', skip:'imagine',
     mine:'For My Choice, I imagined two roads in a landscape. The fork became the way you entered this story.',
     moves:[
-      move('Draw a constellation','Association','Creator','A single line turns separate points into a shape you could name.','imagine','interpret'),
-      move('Draw two paths','Branching','Architect','One light becomes a meeting point. Two different journeys can pass through it.','imagery','reason'),
-      move('Build a network','Connections','Integrator','The outside links form a loop. If the center goes dark, another route remains.','experiment','test')
+      move('Draw a constellation','Association','Creator','One line gave five lights a shape.','imagine','interpret'),
+      move('Draw two paths','Branching','Architect','One light became a crossing.','imagery','reason'),
+      move('Build a network','Connections','Integrator','The outer loop keeps the lights connected.','experiment','test')
     ]
   },
   reason: {
@@ -43,9 +43,9 @@ const activities = {
     question:'Where would you put the next light?', skip:'experiment',
     mine:'When writing a check in Bash, I have to state the rule clearly enough for a computer to repeat it.',
     moves:[
-      move('On the left','Sequence','Analyst','A quarter turn clockwise each time takes the light from the bottom to the left.','experiment','test'),
-      move('Back at the top','Repetition','Architect','Repeating the first three frames would put it back at the top. That’s a different rule.','observe','notice'),
-      move('I need another clue','Uncertainty','Explorer','Three frames fit more than one rule. Another frame could distinguish a loop from a rotation.','psychology','rethink')
+      move('On the left','Sequence','Analyst','One more quarter turn puts it on the left.','experiment','test'),
+      move('Back at the top','Repetition','Architect','A three-frame loop brings it back to the top.','observe','notice'),
+      move('I need another clue','Uncertainty','Explorer','Another frame could separate a loop from a rotation.','psychology','rethink')
     ]
   },
   test: {
@@ -54,9 +54,9 @@ const activities = {
     question:'Two copies of a file. What would you compare?', skip:'experiment',
     mine:'In HIDS I used a saved fingerprint of the contents. A file can keep its name and size after an edit.',
     moves:[
-      move('Their names','Identity','Explorer','Both are called notes.txt. Matching names leave the contents an open question.','experiment','notice'),
-      move('Their sizes','Measurement','Analyst','Both contain three bytes. Replacing “one” with “two” would leave the size unchanged.','hids','reason'),
-      move('Their contents','Direct comparison','Builder','The first copy says “one” and the second says “two”. Your check exposes the edit.','hids','rethink')
+      move('Their names','Identity','Explorer','Same name. The contents are still unknown.','experiment','notice'),
+      move('Their sizes','Measurement','Analyst','“One” and “two” take up the same space.','hids','reason'),
+      move('Their contents','Direct comparison','Builder','You found the edit. “One” became “two”.','hids','rethink')
     ]
   },
   rethink: {
@@ -65,9 +65,9 @@ const activities = {
     question:'Three days without commits. What might have happened?', skip:'reflect',
     mine:'The team history records when we saved changes. I can’t reconstruct anyone’s working hours from that alone.',
     moves:[
-      move('The team took a break','Hypothesis','Explorer','Rest could explain the gap. A long stretch of work without a commit would look identical.','reflect','interpret'),
-      move('One difficult bug took time','Alternative explanation','Creator','A stubborn bug is possible. The chart contains no record of what anyone was debugging.','psychology','test'),
-      move('The chart can’t tell me','Limits of evidence','Analyst','The record establishes a gap in commits. To explain it we would need another source.','evidence','reason')
+      move('The team took a break','Hypothesis','Explorer','A break and unsaved work look the same here.','reflect','interpret'),
+      move('One difficult bug took time','Alternative explanation','Creator','The chart has no record of debugging.','psychology','test'),
+      move('The chart can’t tell me','Limits of evidence','Analyst','You’d need another source to explain the gap.','evidence','reason')
     ]
   }
 };
@@ -123,45 +123,45 @@ function gameVisual(id, pick) {
 
 const projects = {
   notice: {
-    title:'Python-Port-Scanner', label:'Networking · Python',
-    work:'I built a Python tool to study how network connections respond.',
-    thought:'I pay attention to missing responses, too. A timeout taught me to leave room for uncertainty when reading a result.'
+    title:'Listening for a response', label:'Networking · Python',
+    work:'A Python tool for studying network responses.',
+    thought:'A timeout leaves the result open.'
   },
   interpret: {
-    title:'NIST-CIS-CIA', label:'Security · Risk',
-    work:'I connected security controls to the risks they address, using confidentiality, integrity and availability as three ways of looking at a decision.',
-    thought:'I learned to explain a control by naming what it protects and why that matters.'
+    title:'What are we protecting?', label:'NIST · CIS · CIA',
+    work:'A map of security controls and the risks they address.',
+    thought:'Start with what needs protecting.'
   },
   picture: {
-    title:'Packet-tracer-TEAM', label:'Network design · Cisco',
-    work:'Our team modeled a network in Cisco Packet Tracer, from device roles to the routes between them.',
-    thought:'I picture the journey between two points. Drawing and labeling that journey made troubleshooting easier to explain to someone else.'
+    title:'Draw the route', label:'Cisco Packet Tracer · Team project',
+    work:'A model of how devices connect across a network.',
+    thought:'Draw the path to explain where it breaks.'
   },
   reason: {
-    title:'AD-max-Lab', label:'Windows · Identity',
-    work:'I documented an Active Directory lab, including how to plan a domain and organize identities.',
-    thought:'I started writing down what each step depended on. It made the setup easier to repeat and gave me a way back when something changed.'
+    title:'Who gets in?', label:'Active Directory · Windows',
+    work:'A lab for planning domains and organizing identities.',
+    thought:'Write down dependencies so the setup can be repeated.'
   },
   test: {
-    title:'HIDS-Project', label:'April 2026 · Bash & Linux',
-    work:'I worked on a Linux monitor that compares a system with a saved baseline. The team recorded 35 commits across eight days.',
-    thought:'Two files can have the same name and size. I used content fingerprints to catch edits, then worked on making the alerts easier to read.'
+    title:'What changed overnight?', label:'HIDS · Bash & Linux',
+    work:'A Linux monitor that compares files with a saved baseline.',
+    thought:'Catch the edit. Make the alert readable.'
   },
   rethink: {
-    title:'my-progress', label:'Learning journal · Reflection',
-    work:'I kept notes and milestones as I learned, leaving a record I could come back to.',
-    thought:'A date tells me when I saved something. My notes help me remember what I misunderstood and why I changed my approach.'
+    title:'A record of learning', label:'Learning journal',
+    work:'A journal of lessons and milestones.',
+    thought:'Record what changed my mind.'
   }
 };
 
 function projectCard(id) {
   const project = projects[id];
   return `<article class="showcase">
-    <div class="caps">${project.label}</div>
+    <div class="caps project-label"><svg viewBox="0 0 24 24" aria-hidden="true">${activities[id].icon}</svg>${project.label}</div>
     <h3>${project.title}</h3>
     <p>${project.work}</p>
     <p class="lesson">${project.thought}</p>
-    ${id === 'test' ? '<button class="library" data-history>Six perspectives on HIDS ↗</button>' : ''}
+    ${id === 'test' ? `<button class="library" data-history>Explore ${commitTotal} commits ↗</button>` : ''}
   </article>`;
 }
 
@@ -172,7 +172,7 @@ function activityMenu() {
       const game = activities[id];
       return `<button data-to="${id}" class="tile">
         <svg viewBox="0 0 24 24" aria-hidden="true">${game.icon}</svg>
-        <strong>${game.name}</strong><span>${game.prompt}</span><small>${game.theme}</small>
+        <strong>${game.name}</strong><span>${game.prompt}</span>
       </button>`;
     }).join('')}</div>
     <button class="library" data-library>View all six projects ↗</button>`;
@@ -180,17 +180,15 @@ function activityMenu() {
 
 function hidsStory() {
   const steps = [
-    'I started by asking what a normal file looked like before anything changed.',
-    'A different fingerprint tells me the contents changed. It leaves the reason open.',
-    'Picture a file with the same name and size but one word replaced. What would catch that?',
-    'I needed a comparison that depended on the contents.',
-    'In our Linux lab I used Bash to compare the current state with a saved baseline.',
-    'Working on clearer alerts made me ask what the reader would need to decide next.'
+    'Find the baseline.',
+    'An edit leaves a clue.',
+    'Picture two almost identical files.',
+    'Compare the contents.',
+    'Test the check in Bash.',
+    'Write an alert someone can act on.'
   ];
-  return `<p>Six ways I think about our April 2026 Linux security project.</p>
-    ${activityIds.map((id,i)=>`<p><strong>${activities[id].name}</strong><br>${steps[i]}</p>`).join('')}
-    ${artwork('evidence')}
-    <p>Choose a day to see the team’s commits. The record tells us when changes were saved. It can’t measure time spent.</p>`;
+  return `${artwork('evidence')}
+    <ul class="hids-lenses">${activityIds.map((id,i)=>`<li><strong>${activities[id].name}</strong><span>${steps[i]}</span></li>`).join('')}</ul>`;
 }
 
 function gameView(id, pick) {

@@ -2,10 +2,15 @@ const $ = selector => document.querySelector(selector);
 const dialog = $('dialog');
 const main = $('main');
 const counts = [14,12,4,4,0,0,0,1]; // HIDS team commits, UTC author dates, 13–20 April
+const runningTotals = [];
+counts.reduce((sum,count,index) => (runningTotals[index] = sum+count),0);
+const commitTotal = runningTotals.at(-1);
+const dayPeak = Math.max(...counts);
+const daysActive = counts.filter(Boolean).length;
 const graph = {
   start: {
     name: 'Start', tag: 'Inside my mind · 2026', title: ['My story.', 'Your choice.'], art: 'fork',
-    text: 'I’m Max. Follow a thought from the first thing I notice to the moment I change my mind.',
+    text: 'Six ways to see how I think.',
     edges: [
       ['inner', 'The inner world', 'Patterns & imagination', 'eye'],
       ['world', 'The world I build', 'Experiments & ideas', 'cube']
@@ -13,85 +18,73 @@ const graph = {
   },
   inner: {
     name: 'The inner world', tag: 'The inner world · A memory', title: ['Behind the', 'screen.'], art: 'memory',
-    text: 'At seven, I was playing PC games and wondering what made them work. Looking back, I can see two ways of following that curiosity.',
-    note: 'I could look closer at what was there. Or picture something that wasn’t there yet.',
+    text: 'At seven, PC games made me wonder how computers worked.',
     edges: [['notice','Observation','Look for a pattern'], ['picture','Imagination','Picture another world']]
   },
   world: {
     name: 'The world I build', tag: 'The world I build · The first build', title: ['Take the', 'side panel off.'], art: 'project',
-    text: 'Building my first gaming PC gave me a way to test an idea. I could change a part, start a game and look for a difference.',
-    note: 'In my Linux lab, that became two questions. Can I make it work? And how will I know if I’m right?',
+    text: 'My first gaming PC let me change a part and see the difference.',
     edges: [['test','Experimentation','Build a test'],['rethink','Reflection','Challenge a claim']]
   },
   observe: {
     name: 'A field of lights', tag: 'Observe · April 2026', title: ['Where does', 'your eye go?'], art: 'stars',
-    text: 'Every light here is one commit, a set of changes saved to our team’s Linux security project. I scattered the lights across the page.',
-    note: 'I see little clusters. I also know I chose the positions. What happens when the dates decide where each light belongs?',
+    text: 'One light per team commit. I chose where to scatter them.',
     flow: 'count'
   },
   count: {
     name: 'Counting', tag: 'Model · Counting', title: ['Give each light', 'a date.'], art: 'count',
-    text: 'Our team recorded 35 commits over eight days. When I sorted them by date, 26 landed in just the first two days.',
-    note: 'Now, before I look for a pattern, I ask what put the points next to each other.',
+    text: 'Same lights. Arrange them by date.',
     impact: 'Counting by day taught me to check how a picture was arranged before trusting the pattern.',
-    find: ['Group by date','26 commits in the first two days. Three dates with none.','Look at April 17, 18 and 19. Three empty columns opened a different question for me.'],
+    find: ['Group by date', `${runningTotals[1]} commits in the first two days.`, `${runningTotals[1]} in the first two days. ${counts.length-daysActive} quiet days.`],
     edges: [['observer','Follow the pattern'],['evidence','Question the gaps', 'What’s missing?',null,'count']]
   },
   imagine: {
     name: 'Two roads', tag: 'Observe · December 2026', title: ['One road.', 'Two readings.'], art: 'fork',
-    text: 'I wanted my portfolio to feel like an interactive film. When I pictured a road dividing in the mountains, I saw a way to draw a choice.',
-    note: 'Follow those same lines back toward the foreground. Now two paths are meeting.',
+    text: 'A fork in the mountains gave me a way to draw a choice.',
     flow: 'imagery'
   },
   imagery: {
     name: 'Mental imagery', tag: 'Model · My Choice', title: ['A picture', 'you can enter.'], art: 'imagery',
-    text: 'In December I took the fork from that image and made it the first decision on this page. The two roads became two ways into my year.',
-    note: 'It changed how I think about illustration. A drawing can suggest what a visitor gets to do next.',
+    text: 'In December, the two roads became two ways into my year.',
     impact: 'Turning the fork into navigation made me look for actions inside my sketches.',
-    find: ['Trace the idea','One image became two destinations.','A useful test for the idea was whether each road could lead somewhere the other didn’t.'],
+    find: ['Trace the idea','One image became two destinations.','The drawing became navigation.'],
     edges: [['visionary','Stay with the idea'],['experiment','Put it to the test','Cross into the lab',null,'imagery']]
   },
   experiment: {
     name: 'Inside the lab', tag: 'Model · April 2026', title: ['A file has', 'two stories.'], art: 'project',
-    text: 'A file can keep its name while every word inside it changes. In April, I worked on HIDS, a team project that monitors a Linux computer.',
-    note: 'I used Bash to compare the current state with a saved baseline. First I had to decide what “the same” meant.',
-    context: {imagery:'The fork gave a drawing a job. In the lab, I needed a model that could do a job too.'},
+    text: 'In our Linux lab, I used Bash to compare files with a saved baseline.',
+    context: {imagery:'From a model on paper to a test in Bash.'},
     flow: 'hids'
   },
   hids: {
     name: 'HIDS project', tag: 'Test · File integrity', title: ['Same name.', 'Different file?'], art: 'diff',
-    text: 'Here’s a small example of the check. Save a fingerprint of a file’s contents, edit one line, then compare the fingerprints.',
-    note: 'That answers a narrow question. Did the contents change?',
+    text: 'Edit a line. Compare the fingerprints.',
     impact: 'Writing the check helped me separate what I could detect from what I could explain.',
-    find: ['Change one line','The name stayed the same. The contents changed.','The comparison catches the edit. The reason for it is still an open question.'],
+    find: ['Change one line','The name stayed the same. The contents changed.','The fingerprint catches the edit. What caused it?'],
     edges: [['reports','Follow the alert'],['psychology','Question the alert','What did I assume?',null,'hids']]
   },
   reports: {
     name: 'Clearer reports', tag: 'Refine · April 2026', title: ['After the', 'alert.'], art: 'report',
-    text: 'I cut down noisy checks and rewrote parts of the HIDS reports. I wanted the person reading an alert to know what had changed and where to look.',
-    note: 'I used to think about whether a check would fire. I started thinking about the next decision a person would have to make.',
+    text: 'I reduced noisy checks and rewrote alerts to show where to look next.',
     impact: 'Rewriting alerts moved my attention from the code to the person reading its output.',
     flow: 'builder'
   },
   reflect: {
     name: 'Behind a click', tag: 'Observe · December 2026', title: ['How much can', 'a click say?'], art: 'memory',
-    text: 'While making My Choice, I had a tempting idea. Could the first path you took tell me what kind of person you are?',
-    note: 'Maybe the words drew you in. Maybe you liked the picture. I can see the choice. I can’t see the motive.',
+    text: 'I can see the choice you made. The reason is yours.',
     impact: 'Designing the endings taught me to describe a route without claiming to know the visitor.',
     flow: 'psychology'
   },
   psychology: {
     name: 'Two explanations', tag: 'Model · An interpretation', title: ['A convincing', 'explanation.'], art: 'claims',
-    text: 'Imagine asking an AI to explain a blank stretch in our April project history. “The team took a break” sounds plausible. So does “They spent days fixing one bug.”',
-    note: 'I try to hold both possibilities in mind long enough to ask what evidence could separate them.',
-    context: {hids:'A changed file could be a planned edit or a mistake. That same uncertainty turns up in the team’s history.'},
+    text: 'Ask AI why the chart went quiet. What evidence would separate two plausible answers?',
+    context: {hids:'An edit might be planned or a mistake.'},
     flow: 'evidence'
   },
   evidence: {
     name: 'Evidence', tag: 'Test · April 2026', title: ['Three quiet', 'days.'], art: 'chart',
-    text: 'Our HIDS history shows no commits on April 17, 18 or 19. Select any day to see what the record actually contains.',
-    note: 'If I wanted to know how those days were spent, I’d need another source. A count of commits can’t answer a question about hours.',
-    context: {count:'You found a gap by grouping the lights. Now try to explain it without adding facts.'},
+    text: 'Tap a date. The record counts saves. Time spent is unknown.',
+    context: {count:'Your three gaps are still here.'},
     impact: 'The gaps in the record reminded me to separate an observation from my explanation for it.',
     flow: 'thinker'
   },
@@ -124,7 +117,7 @@ function lights(grouped) {
     const y = 49 + radius*Math.sin(angle) + 4*Math.cos(k*3);
     return `<i style="--x:${x}%;--y:${y}%;--column:${(day+.5)*12.5}%;--row:${86-row*5.7}%;--delay:${k*9}ms"></i>`;
   })).join('');
-  return `<div class="lights ${grouped?'grouped':''}" role="img" aria-label="35 team commits">
+  return `<div class="lights ${grouped?'grouped':''}" role="img" aria-label="${commitTotal} team commits">
     ${points}<div class="axis">${counts.map((_,i)=>`<span>${i+13}</span>`).join('')}</div>
   </div>`;
 }
@@ -142,12 +135,19 @@ function artwork(id,found) {
   let body;
   switch (art) {
     case 'count':
-      body = `<div class="caps">HIDS · 35 team commits</div>${lights(found)}<p>${found?'April 13–20, 2026 · UTC':'One light per commit · Positions imagined'}</p>`;
+      body = `<div class="caps">HIDS · ${commitTotal} team commits</div>${lights(found)}<p>${found?'April 13–20, 2026 · UTC':'One light per commit · Positions imagined'}</p>`;
       break;
     case 'chart':
-      body = `<div class="caps">HIDS · Team history</div><h2>35 commits in 8 days</h2>
-      <div class="bars">${counts.map((n,i)=>`<button data-day="${i}" aria-label="April ${i+13}, ${n} commits" aria-pressed="${i===4}"><i style="height:${n/14*75}%"></i>${i+13}</button>`).join('')}</div>
-      <output aria-live="polite">April 17 · No commits</output>`;
+      body = `<div class="commit-plot" data-mode="daily">
+        <div class="caps">HIDS · Team commits · April 2026</div>
+        <div class="plot-stats"><span><strong>${commitTotal}</strong> commits</span><span><strong>${daysActive}/${counts.length}</strong> active days</span></div>
+        <div class="plot-modes" role="group" aria-label="Chart view">
+          <button data-plot="daily" aria-pressed="true">Daily</button><button data-plot="total" aria-pressed="false">Running total</button>
+        </div>
+        <div class="bars">${counts.map((n,i)=>`<button data-day="${i}" aria-label="April ${i+13}, ${n} commits" aria-pressed="${i===4}">
+          <i style="--bar-height:${n/dayPeak*84}%;--bar-delay:${i*35}ms"></i>${i+13}</button>`).join('')}</div>
+        <output aria-live="polite">April 17 · No commits</output>
+      </div>`;
       break;
     case 'diff':
       body = `<div class="caps">Illustration · File comparison</div>
@@ -268,9 +268,9 @@ function portfolio(steps) {
     <div class="caps">Your portfolio · Trail title</div>
     <h3>The ${title}</h3>
     <div class="lenses">${lenses}</div>
-    <p>${leaders.length>1 ? 'A tie between different approaches gives this trail the title Integrator.' : 'The most frequent approach in your choices gives this trail its title.'} Skips don’t count.</p>
+    <p>${leaders.length>1 ? 'Your approaches tied.' : 'Your most-used approach.'}</p>
     <details><summary>Compare our perspectives</summary>${reflections}</details>
-    <p>Thank you for exploring my year with me.</p>
+    <p>Thanks for exploring.</p>
   </div>`;
 }
 
@@ -514,6 +514,35 @@ function restart() {
   go(0);
 }
 
+function plotSelection(chart, index) {
+  const isTotal = chart.dataset.mode === 'total';
+  const value = isTotal ? runningTotals[index] : counts[index];
+  for (const day of chart.querySelectorAll('[data-day]')) {
+    day.setAttribute('aria-pressed', Number(day.dataset.day) === index);
+  }
+  const suffix = isTotal ? ' total' : '';
+  chart.querySelector('output').textContent =
+    `April ${index+13} · ${value || 'No'} commit${value === 1 ? '' : 's'}${suffix}`;
+}
+
+function plotMode(button) {
+  const chart = button.closest('.commit-plot');
+  chart.dataset.mode = button.dataset.plot;
+  for (const option of chart.querySelectorAll('[data-plot]')) {
+    option.setAttribute('aria-pressed', option === button);
+  }
+  const total = button.dataset.plot === 'total';
+  const values = total ? runningTotals : counts;
+  const maximum = total ? commitTotal : dayPeak;
+  for (const day of chart.querySelectorAll('[data-day]')) {
+    const index = Number(day.dataset.day);
+    const value = values[index];
+    day.firstElementChild.style.setProperty('--bar-height', `${value/maximum*84}%`);
+    day.setAttribute('aria-label', `April ${index+13}, ${value} commit${value === 1 ? '' : 's'}${total ? ' total' : ''}`);
+  }
+  plotSelection(chart, Number(chart.querySelector('[data-day][aria-pressed=true]').dataset.day));
+}
+
 document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
@@ -539,12 +568,8 @@ document.addEventListener('click', event => {
   else if ('compare' in d) {
     const other = decode(location.hash);
     if (other) openDialog('Two trails', `<p>Your route</p>${pathList(trail)}<p>Shared route</p>${pathList(other)}`);
-  } else if ('day' in d) {
-    const bars = button.closest('.bars');
-    for (const bar of bars.children) bar.setAttribute('aria-pressed',bar===button);
-    const n = counts[d.day];
-    bars.nextElementSibling.textContent = `April ${+d.day+13} · ${n || 'No'} commit${n === 1 ? '' : 's'}`;
-  }
+  } else if (d.plot) plotMode(button);
+  else if ('day' in d) plotSelection(button.closest('.commit-plot'), Number(d.day));
 });
 
 document.addEventListener('keydown', event => {
