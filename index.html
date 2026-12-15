@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Choice — Maximilian Cozzone</title>
+  <meta name="description" content="Follow a childhood memory or a trail of code through Maximilian Cozzone’s interactive portfolio. Compare paths with a friend.">
+  <meta name="theme-color" content="#060609">
+  <link rel="icon" href="assets/mark.svg">
+  <link rel="stylesheet" href="style.css">
+  <link rel="preload" as="image" href="assets/fork.webp">
+  <script defer src="story.js"></script>
+</head>
+<body>
+  <div class="scenery" aria-hidden="true"></div>
+  <div id="dust" aria-hidden="true"></div>
+  <header>
+    <a class="brand" href="./" aria-label="Maximilian Cozzone, start over">
+      <img src="assets/mark.svg" width="50" height="50" alt="">
+      <span>Maximilian Cozzone</span>
+    </a>
+    <nav>
+      <button id="trail"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8.5"/></svg>Your trail</button>
+      <button id="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>Share</button>
+    </nav>
+  </header>
+  <main>
+    <section id="story" aria-labelledby="title">
+      <h1 id="title">My story.<br><em>Your choice.</em></h1>
+      <noscript>Turn on JavaScript to choose a path, or <a href="https://github.com/MaxCIoan/HIDS-Project">visit my Linux project</a>.</noscript>
+    </section>
+    <aside id="visual" hidden></aside>
+  </main>
+  <footer>
+    <button id="sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg><span>Sound off</span></button>
+    <nav id="progress" aria-label="Story chapters"></nav>
+    <div id="count"></div>
+  </footer>
+  <dialog aria-labelledby="dialog-title">
+    <button id="close" aria-label="Close dialog">×</button>
+    <h2 id="dialog-title"></h2>
+    <div id="content"></div>
+  </dialog>
+</body>
+</html>
