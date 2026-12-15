@@ -2,9 +2,9 @@
 
 [Explore the story](https://maxcioan.github.io/Mychoice/)
 
-Choose a starting world, then follow a question. Scroll between connected scenes or use the arrow beneath the text. Select **Your trail** to revisit a scene. Choosing another direction replaces the later part of the current route.
+Choose a starting world or one of six visual activities. Advance with the scene choices. Use **Back** or **Your trail** to revisit a decision. Choosing another direction replaces the later part of the current route.
 
-Scroll from the opening to choose any of six visual activities. Each response reveals an interpretation and an achievement from the original portfolio. Skipping reveals the project without recording a perspective. The next story scene and suggested activity depend on the response.
+Each response opens a reveal slide with an interpretation and an achievement from the original portfolio. Skipping reveals the project without recording a perspective. At an ending, the route map connects the scenes you took and lets you open an alternative directly.
 
 | Activity | Project card |
 | --- | --- |
@@ -34,6 +34,6 @@ The notes are personal interpretations of experiences described in [Maximilianâ€
 
 Open `index.html` or run `node server.mjs` for a local preview at http://127.0.0.1:4173/. GitHub Pages serves the files directly. There are no build steps, external libraries or analytics.
 
-In `story.js`, each entry in `graph` defines a scene. A `flow` links consecutive scenes for scrolling. An `edges` list offers choices, optionally requiring a discovery. A `meaning` marks a conclusion. Edit the six prompts, visual responses, title tags, destinations and project cards in `activities.js`.
+In `story.js`, each entry in `graph` defines a scene. A `flow` continues to the next scene. An `edges` list offers choices, optionally requiring a discovery. A `meaning` marks a conclusion. Edit the six prompts, visual responses, title tags, destinations and project cards in `activities.js`.
 
 The current route lives in browser history. Sharing encodes the route, activity selections and discovery markers in a URL fragment so a friend can compare trails at their own ending. Anyone with that link can read the trail.

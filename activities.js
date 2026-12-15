@@ -168,10 +168,10 @@ function projectCard(id) {
 function activityMenu() {
   return `<div class="menu-title"><div class="tag">Inside my mind · Six activities</div>
     <h2>Choose a <em>starting point.</em></h2></div>
-    <div class="tiles">${activityIds.map((id,i)=>{
+    <div class="tiles">${activityIds.map(id=>{
       const game = activities[id];
       return `<button data-to="${id}" class="tile">
-        <svg viewBox="0 0 24 24" aria-hidden="true">${game.icon}</svg><b>0${i+1}</b>
+        <svg viewBox="0 0 24 24" aria-hidden="true">${game.icon}</svg>
         <strong>${game.name}</strong><span>${game.prompt}</span><small>${game.theme}</small>
       </button>`;
     }).join('')}</div>
@@ -195,25 +195,29 @@ function hidsStory() {
 
 function gameView(id, pick) {
   const game = activities[id];
-  const move = game.moves[pick];
-  const serial = activityIds.indexOf(id)+1;
   return `<div class="play">
-    <div class="tag">0${serial} · ${game.name}</div>
+    <div class="tag">${game.name}</div>
     <h2>${game.question}</h2>
     <div class="board">${gameVisual(id,pick)}</div>
     <div class="answers">${game.moves.map((item,i)=>`<button data-answer="${i}" aria-pressed="${pick===i}">${item.label}<span>${pick===i?'✓':'→'}</span></button>`).join('')}</div>
-    <button class="pass" data-answer="skip">${move?'Clear my answer':'Skip this question'} →</button>
+    <button class="pass" data-answer="skip">Skip to project →</button>
   </div>`;
 }
 
 function reveal(steps) {
   const {id,pick} = steps.at(-1);
-  const move = activities[id].moves[pick];
-  return `<div class="response" tabindex="-1">
-    ${move ? `<div class="caps">Your perspective · ${move.lens}</div><p>${move.meaning}</p>` : ''}
-    <div class="caps">My portfolio · ${activities[id].name}</div>
+  const game = activities[id];
+  const move = game.moves[pick];
+  return `<div class="play result-play">
+    <div class="tag">${game.name} · ${move ? 'Your perspective' : 'Project reveal'}</div>
+    <h2>${move?.label || game.question}</h2>
+    <div class="board">${gameVisual(id,pick)}</div>
+    ${move ? `<p class="interpretation">${move.meaning}</p>` : ''}
+  </div>
+  <div class="response">
+    <div class="caps">From Max’s portfolio</div>
     ${projectCard(id)}
     <div class="actions">${exits(steps).map(([target,title,caption])=>`<button class="choice" data-to="${target}"><span>${title}<small>${caption}</small></span>${svg('arrow')}</button>`).join('')}</div>
-    <button class="library" data-library>See all projects ↗</button>
+    <div class="subtle"><button data-question>Change answer</button><button data-library>All projects ↗</button></div>
   </div>`;
 }

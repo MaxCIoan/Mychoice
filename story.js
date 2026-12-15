@@ -175,9 +175,10 @@ for (const id of activityIds) graph[id] = {name:activities[id].name, game:true};
 // Accept routes shared before activities were added.
 const oldExits = {inner:['observe','imagine'],world:['experiment','reflect']};
 
-const opening = () => [{id:'start'},{id:'games'}];
+const opening = () => [{id:'start'}];
 let trail = opening();
 let current = 0;
+let showingQuestion = false;
 const discovered = (steps,id) => steps.some(step=>step.id === id && step.found);
 function exits(steps) {
   const {id,pick} = steps.at(-1);
@@ -188,12 +189,24 @@ function exits(steps) {
     const move = game.moves[pick];
     const story = move?.story || game.skip;
     const next = [move?.next,...activityIds].find(key=>key && !steps.some(step=>step.id===key));
-    const edges = [[story,graph[story].name,'Follow the story']];
-    if (next) edges.push([next,activities[next].name,'Try another activity']);
+    const edges = [[story,graph[story].name,storyTeasers[story]]];
+    if (next) edges.push([next,activities[next].name,activities[next].prompt]);
     return edges;
   }
   return (node.edges || []).filter(edge => !edge[4] || discovered(steps,edge[4]));
 }
+
+const storyTeasers = {
+  observe:'Watch the same details make a different pattern.',
+  count:'See what emerges when the lights line up.',
+  imagine:'Follow an image into a possible world.',
+  imagery:'See how a picture became a choice.',
+  experiment:'Take this idea into the Linux lab.',
+  hids:'See how the file comparison works.',
+  reflect:'Ask what a click can really tell us.',
+  psychology:'Put two explanations side by side.',
+  evidence:'Read what the April record can tell us.'
+};
 
 function decode(hash) {
   if (!hash.startsWith('#trail=') || hash.length > 240) return null;
@@ -227,15 +240,10 @@ function answer(index,raw) {
   const step = trail[index];
   const pick = raw === 'skip' ? 's' : Number(raw);
   if (step.pick !== pick) {
-    trail = trail.slice(0,index+1);
-    step.pick = pick;
-    render(index);
-    history.replaceState({trail,index},'');
-    chime();
+    trail = [...trail.slice(0,index), {...step,pick}];
   }
-  const response = main.children[index].querySelector('.response');
-  response.focus({preventScroll:true});
-  response.scrollIntoView({block:innerWidth<=900?'start':'nearest'});
+  go(index, {phase:'reveal'});
+  chime();
 }
 
 function portfolio(steps) {
@@ -270,30 +278,61 @@ function ending(steps) {
   const outcome = graph[steps.at(-1).id];
   const shared = decode(location.hash);
   const impacts = steps.map(step => graph[step.id].impact).filter(Boolean);
-  const taken = new Set(steps.map(step=>step.id));
-  const alternatives = steps.flatMap((step,i) => exits(steps.slice(0,i+1))
-    .filter(([id]) => !taken.has(id) && !graph[id].meaning)
-    .map(([id]) => ({id,from:i})));
-  const {id:again,from} = alternatives.find(edge => edge.id === outcome.again) || alternatives.find(edge=>activities[edge.id]) || alternatives.at(-1);
+  const project = steps.findLast(step => activities[step.id])?.id || 'test';
   return `<div class="copy">
-    <div class="tag">Perspective explored</div>
+    <div class="tag">Your ending</div>
     <h2 class="display">The <em>${outcome.name.slice(4)}</em></h2>
     <p class="meaning">${outcome.meaning}</p>
-    ${impacts.map(impact => `<p>${impact}</p>`).join('')}
-    <p><strong>${outcome.question}</strong></p>
+    ${portfolio(steps)}
     <div class="actions">
       <button class="choice" data-share>Share my trail ${svg('arrow')}</button>
-      <button class="choice" data-fork="${from}" data-again="${again}">Explore ${graph[again].name.toLowerCase()} ${svg('arrow')}</button>
+      <button class="choice" data-map>Explore route map ${svg('arrow')}</button>
     </div>
-    <div class="subtle"><button data-reset>↺ Start over</button>${shared?'<button data-compare>Compare trails →</button>':''}<button data-library>All projects ↗</button><button data-history>Six perspectives on HIDS ↗</button></div>
+    <div class="subtle"><button data-reset>↺ Start over</button>${shared?'<button data-compare>Compare trails →</button>':''}<button data-library>All projects ↗</button></div>
   </div>
-  <div class="panel recap">${portfolio(steps)}<div class="caps">Your trail</div>${pathList(steps,true)}</div>`;
+  <div class="panel recap">${routeMap(steps)}</div>
+  <div class="final-project">
+    <div class="caps">Max’s portfolio</div>
+    ${projectCard(project)}
+    <details class="reflection"><summary>What I took from this path</summary>
+    ${impacts.map(impact => `<p>${impact}</p>`).join('')}
+    <p>${outcome.question}</p></details>
+  </div>`;
+}
+
+function routeMap(steps, expand = false) {
+  const lastDecision = steps.findLastIndex((step,index)=>activities[step.id] ||
+    exits(steps.slice(0,index+1)).length > 1);
+  return `<div class="route-map">
+    <div class="caps">Your route</div>
+    <p class="map-key"><span>◆ Taken</span><span>◇ Available alternatives</span></p>
+    <ol>${steps.map((step,index)=>{
+      const {id,pick,found} = step;
+      const node = graph[id];
+      const game = activities[id];
+      const detail = found ? node.find[1] : pick === 's' ? 'Skipped' : game?.moves[pick]?.label;
+      const exitsHere = exits(steps.slice(0,index+1)).filter(([target])=>target !== steps[index+1]?.id);
+      const paths = exitsHere.map(([target,title])=>
+        `<li><button data-fork="${index}" data-again="${target}">${title} <span aria-hidden="true">→</span></button></li>`);
+      if (game) {
+        game.moves.forEach((move,answerIndex)=>{
+          if (pick !== answerIndex) paths.push(`<li><button data-map-answer="${answerIndex}" data-from="${index}">${move.label} <small>${graph[move.story].name}</small></button></li>`);
+        });
+      }
+      const alternatives = paths.length ? `<details ${expand && index === lastDecision ? 'open' : ''}><summary>${paths.length} other ${paths.length === 1 ? 'path' : 'paths'}</summary>
+        <ul>${paths.join('')}</ul></details>` : '';
+      return `<li class="map-stop">
+        <button data-index="${index}" class="map-node"><span>${node.name}</span>${detail?`<small>${detail}</small>`:''}</button>
+        ${alternatives}
+      </li>`;
+    }).join('')}</ol>
+  </div>`;
 }
 
 function options(steps) {
   const node = graph[steps.at(-1).id];
-  if (node.flow) return `<button class="continue" data-next>↓ &nbsp; ${graph[node.flow].name}</button>`;
-  const games = node === graph.start ? '<button class="continue" data-to="games">↓ &nbsp; Explore six visual activities</button>' : '';
+  if (node.flow) return `<button class="continue" data-next>${graph[node.flow].name} &nbsp; →</button>`;
+  const games = node === graph.start ? '<button class="continue" data-to="games">Explore six visual activities &nbsp; →</button>' : '';
   return `<div class="actions">${exits(steps).filter(([id])=>id!=='games').map(([id,title,caption,icon])=>`
     <button class="choice" data-to="${id}">${icon?svg(icon):''}
       <span>${title}${caption?`<small>${caption}</small>`:''}</span>${svg('arrow')}
@@ -314,7 +353,8 @@ function scene(steps) {
   if (node.game) {
     const {pick} = steps.at(-1);
     section.className = 'activity';
-    section.innerHTML = gameView(id,pick) + (pick != null ? reveal(steps) : '');
+    section.classList.toggle('revealed',pick != null && !showingQuestion);
+    section.innerHTML = pick == null || showingQuestion ? gameView(id,pick) : reveal(steps);
     return section;
   }
   if (node.meaning) {
@@ -331,83 +371,66 @@ function scene(steps) {
     <p>${node.text}</p>${node.note ? `<p>${node.note}</p>` : ''}
     ${node.find ? `<div class="discovery" aria-live="polite">${found?`<p>${node.find[2]}</p>`:`<button data-discover>＋ ${node.find[0]}</button>`}</div>`:''}
     <div class="directions">${options(steps)}</div>
+    ${id === 'start' ? '<p class="motif">Observe → Model → Test → Refine</p>' : ''}
     ${id === 'start' && decode(location.hash) ? '<p class="context">A friend shared a trail. Compare it with yours at the end.</p>' : ''}
   </div>
   <div class="visual">${artwork(id,found)}</div>`;
   return section;
 }
 
-function updateProgress() {
-  const index = [...main.children].findLastIndex(el => el.getBoundingClientRect().top <= innerHeight * .48);
-  if (index < 0 || current === index) return;
-  current = index;
-  for (const button of document.querySelectorAll('#progress button')) {
-    if (+button.dataset.index === current) button.setAttribute('aria-current','step');
-    else button.removeAttribute('aria-current');
+function updateControls() {
+  const recent = trail.slice(Math.max(0,current-2),current+1);
+  $('#trail-preview').textContent = current > 0 ? recent.map(({id})=>graph[id].name).join(' → ') : 'Visit scenes to build your route.';
+  $('#position').textContent = graph[trail[current].id].name;
+  $('#back').disabled = current === 0;
+}
+
+function render(direction = 'forward') {
+  const activeSection = scene(trail.slice(0,current+1));
+  activeSection.dataset.transition = direction;
+  main.replaceChildren(activeSection);
+  main.scrollTop = 0;
+  const next = trail[current+1]?.id;
+  for (const button of activeSection.querySelectorAll('[data-to]')) {
+    button.setAttribute('aria-pressed',button.dataset.to === next);
   }
-  const done = graph[trail[current].id].meaning;
-  $('#position').textContent = done ? 'End' : String(current+1).padStart(2,'0');
-  $('footer').classList.toggle('show-cycle',current === 0 || !!done);
+  updateControls();
+  activeSection.focus({preventScroll:true});
 }
 
-function progress() {
-  $('#progress').innerHTML = trail.map(({id},i) =>
-    `<button data-index="${i}" aria-label="${graph[id].name}" title="${graph[id].name}"></button>`
-  ).join('<i></i>');
-  current = -1;
-  updateProgress();
-}
-
-function go(index) {
+function go(index, {phase, record = true} = {}) {
+  if (!trail[index]) return;
   dialog.close();
-  const target = main.children[index];
-  target.focus({preventScroll:true});
-  target.scrollIntoView({block:'start'});
-}
-
-function render(from = 0) {
-  while (main.children.length > from) main.lastElementChild.remove();
-  for (let i=from; i<trail.length; i++) main.append(scene(trail.slice(0,i+1)));
-  for (const button of main.querySelectorAll('[data-to]')) {
-    const i = trail.findIndex(step=>step.id === button.closest('section').id);
-    button.setAttribute('aria-pressed',trail[i+1]?.id === button.dataset.to);
-  }
-  progress();
+  const direction = index < current || phase === 'question' ? 'back' : 'forward';
+  current = index;
+  showingQuestion = phase === 'question';
+  if (record) history.pushState({trail,index,showingQuestion},'');
+  render(direction);
 }
 
 function branch(index,id) {
   const prefix = trail.slice(0,index+1);
-  if (!exits(prefix).some(edge=>edge[0] === id)) return;
-  if (trail[index+1]?.id !== id) {
-    history.replaceState({trail,index},'');
-    trail = prefix;
-    // Uninterrupted story beats scroll together. Only a fork needs a click.
-    while (id) {
-      trail.push({id});
-      id = graph[id].flow;
-    }
-    render(index+1);
-    history.pushState({trail,index:index+1},'');
-  }
+  const node = graph[prefix.at(-1)?.id];
+  if (!node || (node.flow !== id && !exits(prefix).some(edge=>edge[0] === id))) return;
+  if (trail[index+1]?.id !== id) trail = [...prefix,{id}];
   go(index+1);
   chime();
 }
 
 function discover(index) {
   const step = trail[index];
+  trail = trail.map((item,position) => position === index ? {...item,found:true} : item);
+  const section = main.firstElementChild;
   const node = graph[step.id];
-  step.found = true;
-  const section = main.children[index];
   if (step.id === 'count') {
     section.querySelector('.lights').classList.add('grouped');
     section.querySelector('.panel p').textContent = 'April 13–20, 2026 · UTC';
   } else section.querySelector('.visual').innerHTML = artwork(step.id,true);
   section.querySelector('.discovery').innerHTML = `<p>${node.find[2]}</p>`;
   section.querySelector('.directions').innerHTML = options(trail.slice(0,index+1));
-  render(index+1);
   history.replaceState({trail,index},'');
-  section.querySelector('.directions button').focus({preventScroll:true});
-  section.querySelector('.directions').scrollIntoView({block:'nearest'});
+  section.querySelector('.discovery p').tabIndex = -1;
+  section.querySelector('.discovery p').focus();
   chime();
 }
 
@@ -418,7 +441,7 @@ function openDialog(title, html) {
 }
 $('#close').onclick = () => dialog.close();
 $('#trail').onclick = () => {
-  openDialog('Your trail', `<p>Return to a scene to take another path.</p>${pathList(trail.slice(0,current+1),true)}`);
+  openDialog('Your trail',routeMap(trail));
 };
 
 function openShare(atEnd = false) {
@@ -488,8 +511,6 @@ for (let i=0;i<80;i++) {
 
 function restart() {
   trail = opening();
-  render();
-  history.pushState({trail,index:0},'');
   go(0);
 }
 
@@ -497,12 +518,19 @@ document.addEventListener('click', event => {
   const button = event.target.closest('button');
   if (!button) return;
   const d = button.dataset;
-  const index = trail.findIndex(step=>step.id === button.closest('section')?.id);
+  const index = current;
   if (d.answer != null) answer(index,d.answer);
+  else if (d.mapAnswer != null) {
+    dialog.close();
+    answer(Number(d.from),d.mapAnswer);
+  }
+  else if ('question' in d) go(index,{phase:'question'});
+  else if ('back' in d) go(index-1);
+  else if ('map' in d) openDialog('Explore your route',routeMap(trail,true));
   else if ('library' in d) openDialog('My portfolio',activityIds.map(projectCard).join(''));
   else if ('history' in d) openDialog('Inside HIDS',hidsStory());
   else if (d.to) branch(index,d.to);
-  else if ('next' in d) go(index+1);
+  else if ('next' in d) branch(index,graph[trail[index].id].flow);
   else if ('discover' in d) discover(index);
   else if ('index' in d) go(+d.index);
   else if ('fork' in d) branch(+d.fork,d.again);
@@ -522,19 +550,17 @@ document.addEventListener('click', event => {
 document.addEventListener('keydown', event => {
   if (dialog.open || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
   if (event.key === 'ArrowLeft' && current > 0) go(current-1);
+  if (event.key === 'ArrowRight' && current < trail.length-1) go(current+1);
   if (/^[1-6]$/.test(event.key)) {
-    const active = main.children[current];
-    const options = active.querySelectorAll(graph[trail[current].id].game ? '.answers button' : '[data-to]');
+    const active = main.firstElementChild;
+    const options = active.querySelectorAll('.answers button, [data-to]');
     options[+event.key-1]?.click();
   }
 });
-window.addEventListener('scroll',updateProgress,{passive:true});
-window.addEventListener('resize',updateProgress);
 history.scrollRestoration = 'manual';
 window.addEventListener('popstate',event=>{
   trail = event.state?.trail || opening();
-  render();
-  go(event.state?.index || 0);
+  go(event.state?.index || 0,{phase:event.state?.showingQuestion ? 'question' : undefined,record:false});
 });
 history.replaceState({trail,index:0},'');
 render();

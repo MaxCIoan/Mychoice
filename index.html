@@ -20,7 +20,10 @@
       <span>Maximilian Cozzone</span>
     </button>
     <nav>
-      <button id="trail"><svg viewBox="0 0 24 24"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8.5"/></svg>Your trail</button>
+      <div class="trail-control">
+        <button id="trail" aria-label="Your trail" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8.5"/></svg></button>
+        <div class="trail-bubble" aria-hidden="true"><strong>Your trail</strong><span id="trail-preview"></span></div>
+      </div>
       <button id="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>Share</button>
     </nav>
   </header>
@@ -28,10 +31,9 @@
     <noscript>My story. Your choice. Turn on JavaScript to explore the four paths through my year.</noscript>
   </main>
   <footer>
-    <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg><span>Sound off</span></button>
-    <div class="cycle">Observe <span>→</span> Model <span>→</span> Test <span>→</span> Refine</div>
-    <nav id="progress" aria-label="Your route"></nav>
+    <button id="back" data-back aria-label="Previous scene" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Back</span></button>
     <div id="position"></div>
+    <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg><span>Sound off</span></button>
   </footer>
   <dialog aria-labelledby="dialog-title">
     <button id="close" aria-label="Close dialog">×</button>
