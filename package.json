@@ -1,0 +1,10 @@
+{
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node tests/experience.mjs",
+    "test:install": "playwright install chromium firefox webkit"
+  },
+  "devDependencies": {
+    "playwright": "^1.66.0"
+  }
+}

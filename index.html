@@ -3,42 +3,162 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Inside my mind · 2026 — Maximilian Cozzone</title>
-  <meta name="description" content="My story. Your choice. Follow Maximilian Cozzone through four perspectives on curiosity, creativity and learning in 2026.">
-  <meta name="theme-color" content="#060609">
+  <meta name="theme-color" content="#08080a">
+  <title>Afterglow — an interactive experience</title>
   <link rel="icon" href="assets/mark.svg">
-  <link rel="stylesheet" href="style.css">
-  <link rel="preload" as="image" href="assets/fork.webp">
-  <script defer src="activities.js"></script>
-  <script defer src="story.js"></script>
+  <script>
+    // Let visitors retry a failed page asset instead of leaving the intro stuck.
+    function showLoadError() {
+      function showRetry() {
+        document.getElementById('load-error').hidden = false;
+        document.getElementById('opening').hidden = true;
+      }
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', showRetry);
+      else showRetry();
+    }
+  </script>
+  <link rel="stylesheet" href="experience.css?v=7" onerror="showLoadError()">
+  <script defer src="memories.js?v=7" onerror="showLoadError()"></script>
+  <script defer src="experience.js?v=7" onerror="showLoadError()"></script>
 </head>
-<body>
-  <div id="dust" aria-hidden="true"></div>
+<body class="opening">
+  <div id="load-error" role="alert" hidden>
+    <p>Afterglow couldn’t load all its files.</p>
+    <button type="button" onclick="location.reload()">Try again</button>
+  </div>
+  <div class="grain" aria-hidden="true"></div>
+  <div id="particles" aria-hidden="true"></div>
+  <div id="opening">
+    <canvas id="opening-lights" aria-hidden="true"></canvas>
+    <img src="assets/mark.svg" alt="">
+    <span>Afterglow</span>
+    <button id="skip-intro" type="button">Skip intro →</button>
+  </div>
+  <canvas id="comet-canvas" aria-hidden="true"></canvas>
+  <div id="scene-curtain" aria-hidden="true"></div>
   <header>
-    <button class="brand" type="button" data-reset aria-label="Maximilian Cozzone, start over">
-      <img src="assets/mark.svg" width="50" height="50" alt="">
-      <span>Maximilian Cozzone</span>
-    </button>
-    <nav>
-      <div class="trail-control">
-        <button id="trail" aria-label="Your trail" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="18" r="2.5"/><circle cx="19" cy="6" r="2.5"/><path d="M7.5 18H16a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8.5"/></svg></button>
-        <div class="trail-bubble" aria-hidden="true"><strong>Your trail</strong><span id="trail-preview"></span></div>
-      </div>
-      <button id="share"><svg viewBox="0 0 24 24"><circle cx="6" cy="12" r="3"/><circle cx="18" cy="5" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.5 6.8-4m-6.8 7 6.8 4"/></svg>Share</button>
-    </nav>
+    <a class="brand" href="#" aria-label="Afterglow home">
+      <img src="assets/mark.svg" alt=""><span>Afterglow <small> / An interactive experience</small></span>
+    </a>
+    <button id="sound" type="button" aria-pressed="true" aria-label="Ambient sound">Sound on</button>
   </header>
   <main>
-    <noscript>My story. Your choice. Turn on JavaScript to explore the four paths through my year.</noscript>
+    <div class="scene" id="scene" data-stage="intro">
+      <div class="copy">
+        <div class="scene-meta"><span id="eyebrow"></span><span class="line"></span><span id="hint"></span></div>
+        <div class="title-wrap">
+          <div id="chapter"></div>
+          <h1 id="title"></h1>
+          <p id="subtitle"></p>
+        </div>
+        <div class="card-subtitles" aria-live="polite">
+          <p class="card-subtitle" hidden></p>
+          <p class="card-subtitle" hidden></p>
+          <p class="card-subtitle" hidden></p>
+        </div>
+      </div>
+      <div class="art" id="art">
+        <div class="card-stack" role="group" aria-label="Memory cards"></div>
+        <template id="card-template">
+          <div class="card-slot">
+            <div class="card-rotor">
+              <button type="button" class="card-cover face">
+                <span class="cover-frame">
+                  <span class="corner" aria-hidden="true"></span>
+                  <span class="cover-symbol" aria-hidden="true"></span>
+                  <span class="cover-label"></span>
+                </span>
+              </button>
+              <div class="card-inner face" inert>
+                <div class="inner-bar">
+                  <span class="card-number"></span>
+                  <button type="button" class="card-close" aria-label="Flip card back to front">Close ↶</button>
+                </div>
+                <svg class="memory-art" viewBox="0 0 180 160" aria-hidden="true">
+                  <path class="outline" pathLength="1"></path>
+                  <path class="detail" pathLength="1"></path>
+                </svg>
+                <span class="memory-label"></span>
+              </div>
+            </div>
+          </div>
+        </template>
+          <div class="media-slot" hidden>
+            <div id="video-player" hidden>
+              <div class="video-bar">
+                <span>Fluguessr</span>
+                <button type="button" id="video-minimize" aria-label="Minimize video">−</button>
+                <button type="button" id="video-close" aria-label="Close video">×</button>
+              </div>
+              <div class="video-content">
+                <video id="card-video" preload="none" playsinline aria-label="Fluguessr demo">
+                  <source src="assets/fluguessr.mp4" type='video/mp4; codecs="avc1.4D4020, mp4a.40.2"'>
+                  <source src="assets/fluguessr.webm" type='video/webm; codecs="vp9, opus"'>
+                </video>
+                <div class="video-controls">
+                  <button type="button" id="video-toggle" aria-label="Play video">▶</button>
+                  <span id="video-time">0:00</span>
+                  <input type="range" id="video-seek" aria-label="Seek video" min="0" value="0" step="0.05" disabled>
+                  <button type="button" id="video-mute" aria-label="Mute video">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="waves" d="M16 8q4 4 0 8M19 5q7 7 0 14"/><path class="cross" d="m16 9 6 6m0-6-6 6"/></svg>
+                  </button>
+                  <input type="range" id="video-volume" min="0" max="1" step=".05" value="1" aria-label="Video volume">
+                  <button type="button" id="video-enlarge" aria-label="Enlarge video">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg>
+                  </button>
+                </div>
+                <p id="video-error" role="status" hidden>Playback unavailable. <a href="fluguessr.mp4">Open MP4</a></p>
+              </div>
+            </div>
+            <button type="button" id="video-reopen" hidden aria-label="Reopen Fluguessr video">▶ Fluguessr</button>
+            <button type="button" id="image-open" hidden aria-label="Enlarge screen image">
+              <img src="Screen.png" width="1021" height="1128" loading="lazy" decoding="async" alt="Fluguessr project preview"><span>View image ↗</span>
+            </button>
+          </div>
+      </div>
+      <div class="side-label">A study in motion <span>✦</span> 2026</div>
+    </div>
+    <section id="ending" hidden aria-labelledby="thanks">
+      <div class="closing-note">
+        <div class="end-mark" aria-hidden="true"></div>
+        <h2 id="thanks">Thank <em>you.</em></h2>
+        <p>Thank you for spending a little time in my world.<br>I hope one of these memories stays with you.</p>
+        <div class="end-actions">
+          <button type="button" id="share">Share ↗</button>
+          <button type="button" id="replay">Replay ↻</button>
+        </div>
+      </div>
+    </section>
   </main>
-  <footer>
-    <button id="back" data-back aria-label="Previous scene" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Back</span></button>
-    <div id="position"></div>
-    <button id="sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 10v4m5-8v12m5-16v20m5-15v10m5-7v4"/></svg><span>Sound off</span></button>
-  </footer>
-  <dialog aria-labelledby="dialog-title">
-    <button id="close" aria-label="Close dialog">×</button>
-    <h2 id="dialog-title"></h2>
-    <div id="content"></div>
+  <dialog id="share-dialog" aria-labelledby="share-title">
+    <form method="dialog"><button aria-label="Close sharing">×</button></form>
+    <h2 id="share-title">Share Afterglow</h2>
+    <label for="share-url">Link to the published story</label>
+    <input id="share-url" type="url" readonly>
+    <div class="end-actions">
+      <button id="copy-link" type="button">Copy link</button>
+      <button id="share-via" type="button" hidden>Share via…</button>
+    </div>
+    <div id="share-status" role="status"></div>
   </dialog>
+  <dialog id="image-dialog" aria-label="Enlarged screen image">
+    <button id="image-close" type="button" aria-label="Close enlarged image">Close ×</button>
+    <img src="Screen.png" width="1021" height="1128" loading="lazy" decoding="async" alt="Full-size Fluguessr project screen">
+  </dialog>
+  <dialog id="video-dialog" aria-label="Enlarged Fluguessr video"></dialog>
+  <footer>
+    <div class="progress" aria-hidden="true"><span id="timer"></span></div>
+    <nav class="worlds" aria-label="Choose a world">
+      <button class="world" data-world="0"><span>01</span> Origin</button>
+      <button class="world" data-world="1"><span>02</span> Echo</button>
+      <button class="world" data-world="2"><span>03</span> Orbit</button>
+    </nav>
+    <div class="controls">
+      <button id="autoplay" aria-label="Pause slideshow" type="button">Ⅱ</button>
+      <button id="prev" aria-label="Previous scene" type="button">←</button>
+      <span id="count"></span>
+      <button id="next" aria-label="Next scene" type="button">→</button>
+    </div>
+  </footer>
 </body>
 </html>

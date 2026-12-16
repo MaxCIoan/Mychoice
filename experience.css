@@ -1,0 +1,449 @@
+/* Afterglow uses the same ink, parchment and gold throughout the three worlds. */
+:root {
+  color-scheme: dark;
+  --ink: #08080a;
+  --paper: #f3eadc;
+  --gold: #e8c486;
+  --muted: #baad99;
+  --hairline: #e8c48640;
+  --halo: url("assets/cursor.svg") 16 16, auto;
+  --rail: clamp(66px, 11vh, 100px);
+}
+* { box-sizing: border-box }
+[hidden] { display: none !important }
+#load-error {
+  position: fixed; inset: 0; z-index: 25; display: grid; place-content: center;
+  justify-items: center; background: var(--ink); color: var(--paper);
+}
+#load-error button { border: 1px solid var(--gold); border-radius: 20px; color: var(--gold); padding: 10px 20px }
+body {
+  margin: 0;
+  background: var(--ink);
+  color: var(--paper);
+  font: 14px Arial, sans-serif;
+  display: grid;
+  grid-template-rows: var(--rail) 1fr var(--rail);
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-inline: 5%;
+  isolation: isolate;
+}
+body, button, a, input, video, dialog, dialog::backdrop, :fullscreen { cursor: var(--halo) }
+button, a { color: inherit; font: inherit; text-decoration: none }
+button { border: 0; background: none; padding: 0; touch-action: manipulation }
+button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px }
+.grain, #particles, #comet-canvas, #scene-curtain, #opening { position: fixed; inset: 0; pointer-events: none }
+.grain {
+  z-index: -2;
+  background: radial-gradient(ellipse at 74% 46%, #99632827, transparent 44%),
+    linear-gradient(90deg, #09090bed, #09090ba0 50%, #09090bcd), url("assets/ambient.webp") center / cover;
+}
+.grain::after {
+  content: ""; position: absolute; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent 0 2px, #ffffff04 3px 4px);
+}
+#particles { z-index: -1; overflow: hidden }
+#particles i {
+  position: absolute; border-radius: 50%; width: var(--size); height: var(--size);
+  background: var(--gold); box-shadow: 0 0 6px #e8c48690;
+  animation: drift var(--speed) var(--delay) ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from { opacity: .14; transform: translate3d(-12px,22px,0) }
+  55% { opacity: .85 }
+  to { opacity: .25; transform: translate3d(20px,-48px,0) }
+}
+.trail {
+  position: fixed; top: -4px; left: -4px; width: 8px; height: 8px; z-index: 20;
+  pointer-events: none; opacity: 0; border-radius: 50%;
+  background: radial-gradient(circle, #fff4cc, #e9bd73a0 33%, transparent 72%);
+}
+#opening, #scene-curtain {
+  background: radial-gradient(ellipse at center, #442e1c, #19120f 42%, var(--ink) 78%);
+  z-index: 9;
+}
+#opening {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 1.5rem; pointer-events: auto; overflow: hidden;
+}
+#opening-lights { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none }
+#opening img, #opening span { position: relative; animation: opening-mark 6.5s ease both }
+@keyframes opening-mark {
+  0% { opacity: 0; transform: scale(.72) }
+  22%, 44% { opacity: 1; transform: scale(1) }
+  68%, 100% { opacity: 0; transform: scale(1.12) }
+}
+#opening img { width: clamp(70px, 9vw, 124px) }
+#opening span { text-transform: uppercase; letter-spacing: .45em; margin-left: .45em; color: var(--gold) }
+#skip-intro { position: absolute; bottom: 7%; padding: 12px 20px; letter-spacing: .12em; border-radius: 24px; background: #08080aa8 }
+#scene-curtain { opacity: 0 }
+/* A vector keeps the star gold on browsers that render the glyph as emoji. */
+#scene-curtain::after, .end-mark, [data-position="center"] .cover-symbol {
+  display: block; width: .78em; height: .78em; margin: auto;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Cpath stroke='%23e8c486' stroke-width='6' d='M40 1V79M1 40H79M12 12L68 68M12 68L68 12'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 16px #e8c48680);
+}
+#scene-curtain::after { content: ""; position: absolute; inset: 0; font-size: 80px }
+#comet-canvas { display: none; width: 100%; height: 100%; z-index: -1 }
+.finished #comet-canvas { display: block }
+.finished :is(#scene, header, footer, #particles) { visibility: hidden }
+.finished .progress, .finished #autoplay { visibility: visible }
+.finished #autoplay { position: absolute; right: 0 }
+#ending { position: absolute; inset: 0; display: grid; place-items: center; text-align: center }
+.closing-note {
+  padding: clamp(14px, 5vw, 62px); text-shadow: 0 2px 6px var(--ink);
+  background: radial-gradient(ellipse, #08080afc 10%, #08080ad9 38%, transparent 72%);
+}
+.end-mark { font: clamp(38px, 7svh, 76px)/1 Georgia, serif; color: var(--gold) }
+#thanks { font: clamp(50px, 9vw, 140px)/1 Georgia, serif; letter-spacing: -.06em; margin: .2em 0 }
+#thanks em { color: var(--gold) }
+.closing-note p { margin: 0 0 1.65em; font: italic clamp(15px, 1.45vw, 21px)/1.5 Georgia, serif }
+.closing-note, .closing-note .end-actions { animation: caption-in .75s ease-out both }
+.closing-note .end-actions { animation-delay: .6s }
+.end-actions { display: flex; justify-content: center; gap: 12px; flex-wrap: wrap }
+.end-actions button, #video-reopen {
+  padding: 12px 20px; border: 1px solid var(--hairline); color: var(--gold);
+  border-radius: 24px; background: #100e0c;
+}
+.end-actions button:hover, #share, #copy-link { background: var(--gold); color: var(--ink) }
+#share:hover, #copy-link:hover { background: #fff0cf }
+#share-dialog { padding: clamp(17px, 4vw, 38px); width: min(440px, 93vw) }
+#share-dialog form { float: right }
+#share-dialog form button { color: var(--gold); font: 25px/1 Arial; width: 30px }
+#share-title { font: 30px/1 Georgia, serif; color: var(--gold); margin: 0 0 25px }
+#share-url {
+  width: 100%; margin: 9px 0 20px; padding: 12px; border-radius: 5px;
+  background: #161411; color: var(--paper); border: 1px solid var(--hairline);
+}
+#share-status { margin-top: 12px; text-align: center; color: var(--gold) }
+@media (max-height: 430px) {
+  .closing-note { padding: 0 }
+  .end-mark { display: none }
+  #thanks { font-size: 46px }
+  .closing-note p { margin-bottom: 12px }
+}
+
+/* The caption has its own row, so opening a card never covers its controls. */
+header, footer, .brand, .worlds, .controls, .scene-meta, .inner-bar, .video-bar, .video-controls {
+  display: flex; align-items: center;
+}
+header, footer { position: relative; justify-content: space-between }
+header { border-bottom: 1px solid var(--hairline) }
+.brand, .world, #sound, .scene-meta, #chapter, .side-label, .cover-label, .corner, .inner-bar, .memory-label, .video-bar, #image-open span {
+  font: 10px/1.35 Arial, sans-serif; text-transform: uppercase; letter-spacing: .17em;
+}
+.brand { gap: 14px; letter-spacing: .22em; font-size: 12px }
+.brand img { width: 37px }
+.brand small { color: var(--muted); font-size: 9px; letter-spacing: .14em }
+#sound, .card-close { padding: 10px 0; color: var(--gold); text-transform: uppercase; letter-spacing: .13em }
+main { position: relative; display: grid; min-width: 0 }
+.scene { display: grid; grid-template-columns: 37% 63%; position: relative; min-height: 420px }
+.copy { display: grid; grid-template-rows: 18% 52% 30%; padding-right: 7%; min-width: 0 }
+.scene-meta { color: var(--gold); gap: 14px; font-size: clamp(8px,.72vw,11px) }
+.line { width: 38px; height: 1px; background: #a58252 }
+.title-wrap { align-self: center }
+#chapter, h1 em, .side-label span { color: var(--gold) }
+#chapter { letter-spacing: .3em }
+h1 { font: min(6.1vw, 12.5svh, 148px)/.95 Georgia, serif; letter-spacing: -.06em; margin: .2em 0 }
+#subtitle { color: var(--muted); font: italic clamp(15px,1.3vw,20px)/1.4 Georgia, serif; margin: 0; max-width: 36ch }
+.side-label { position: absolute; right: -3%; align-self: center; writing-mode: vertical-rl; color: var(--muted); font-size: 9px; letter-spacing: .25em }
+.side-label span { margin: 20px 0 }
+.card-subtitles { align-self: center; max-width: min(510px,96%) }
+.card-subtitle {
+  margin: 0; padding: 12px 17px; border: 1px solid var(--hairline); border-radius: 10px;
+  background: #000e; color: #fff; font: 700 clamp(13px,1.15vw,17px)/1.45 Arial,sans-serif;
+  box-shadow: 0 8px 25px #0005; animation: caption-in .3s ease both;
+}
+@keyframes caption-in { from { opacity: 0; transform: translateY(6px) } }
+
+/* Permanent grid cells leave enough space for the depth of a turning card. */
+.art { display: grid; place-items: center; min-width: 0 }
+.card-stack {
+  width: 100%; max-width: min(132svh, 1160px);
+  display: grid; grid-template-columns: 1fr 1.14fr 1fr;
+  grid-template-areas: "left center right"; align-items: center; gap: 4%;
+  animation: float-deck 5s ease-in-out infinite;
+}
+@keyframes float-deck { 0%, 100% { transform: translateY(10px) } 50% { transform: translateY(-12px) } }
+.card-slot {
+  position: relative; width: 100%; aspect-ratio: .715; min-width: 0;
+  perspective: 1150px; container-type: inline-size;
+}
+.card-slot[data-position="center"] { grid-area: center }
+.card-slot[data-position="left"] { grid-area: left }
+.card-slot[data-position="right"] { grid-area: right }
+.card-rotor, .face { position: absolute; inset: 0 }
+.card-rotor { transform-style: preserve-3d; transform: rotateY(0deg) }
+.card-slot::before { content: ""; display: block; padding-top: 139.86% }
+@supports (aspect-ratio: 1) { .card-slot::before { display: none } }
+.card-rotor.flipped { transform: translateZ(58px) rotateY(-180deg) }
+.card-rotor:not(.flipped) .card-inner, .card-rotor.flipped .card-cover { visibility: hidden }
+.face {
+  width: 100%; height: 100%; border: 2px solid transparent; border-radius: 10px;
+  background: linear-gradient(145deg,#282629,#09090b 55%,#332b22) padding-box,
+    linear-gradient(135deg,#fff1d2,#625d58 16%,#eee 30%,#655b50 51%,#e7d6bc 73%,#444 90%,#fff) border-box;
+  box-shadow: 0 22px 48px #0009, 0 0 26px #e8c48618;
+}
+.card-cover {
+  display: grid; place-items: center; transition: box-shadow .22s;
+}
+.card-cover:hover, .card-cover:focus-visible {
+  box-shadow: 0 22px 48px #0009, 0 0 30px #e8c48695, 0 0 65px #e8c48645;
+}
+.cover-frame {
+  position: relative; width: 88%; height: 90%; border: 1px solid #d6c1a14a;
+  display: grid; place-items: center; background: radial-gradient(circle,#ab8a5640,transparent 58%);
+}
+.corner, .cover-label, .memory-label { color: var(--gold); letter-spacing: .28em }
+.corner { position: absolute; left: 7%; top: 5% }
+.cover-label { position: absolute; bottom: 12%; padding-left: .22em; font-size: clamp(8px, 4.7cqw, 12px); letter-spacing: .15em }
+.cover-symbol {
+  color: var(--gold); font: min(45cqw,160px)/1 Georgia,serif;
+  text-shadow: 0 0 36px #d5aa6670;
+}
+.card-inner {
+  transform: rotateY(180deg); display: flex; flex-direction: column;
+  align-items: center; padding: 4% 5% 7%; color: var(--gold);
+}
+.card-inner::before {
+  content: ""; position: absolute; inset: 3%; border: 1px solid var(--hairline); pointer-events: none;
+}
+.inner-bar { width: 100%; padding: 0 4%; justify-content: space-between }
+.memory-art {
+  margin: auto; width: 82%; fill: none; stroke: var(--gold); stroke-width: 1.45;
+  stroke-linejoin: round; stroke-linecap: round; overflow: visible;
+  background: radial-gradient(circle, #ab8a562b, transparent 70%);
+}
+.memory-art .detail { stroke: #fff1c9; stroke-width: 2; filter: drop-shadow(0 0 4px #e8b45899) }
+.flipped .memory-art .detail { animation: trace .85s ease-out both }
+@keyframes trace { from { stroke-dasharray: 1; stroke-dashoffset: 1 } to { stroke-dasharray: 1; stroke-dashoffset: 0 } }
+.card-inner.has-media .memory-art { display: none }
+.media-slot { width: 100%; text-align: center; margin-top: 2% }
+.memory-label { text-align: center; margin-bottom: 5%; font: italic 9cqw/1.1 Georgia, serif; text-transform: none; letter-spacing: -.02em }
+.card-inner.has-media .memory-label { margin: auto 0; font-size: 8cqw }
+
+/* One set of controls for inline, expanded and fullscreen playback. */
+#video-player, #image-open {
+  width: 100%; color: var(--paper); background: #070709; border: 1px solid #d5bd9666;
+  box-shadow: 0 10px 24px #0008; border-radius: 6px; overflow: hidden;
+}
+.video-bar { padding-left: 9px; color: var(--gold); font-size: 9px; letter-spacing: .12em }
+.video-bar span { margin-right: auto }
+#video-player button { display: grid; place-items: center; min-width: 32px; height: 34px; font-size: 18px }
+#video-player button:hover, #image-open:hover span, #video-reopen:hover { background: #e8c48626 }
+#video-player button:focus-visible, #video-player input:focus-visible { outline-offset: -2px }
+.video-content { min-height: 0; display: flex; flex-direction: column }
+video { background: black; display: block; width: 100%; aspect-ratio: 1440/672; object-fit: contain; min-height: 0 }
+.video-controls { display: grid; grid-template-columns: auto 1fr auto auto; padding: 0 3px 2px; color: var(--gold) }
+.video-controls svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round }
+#video-mute:not(.muted) .cross, #video-mute.muted .waves { display: none }
+#video-time { font: 11px/1.2 Arial,sans-serif; text-align: center; font-variant-numeric: tabular-nums }
+#video-player #video-toggle { font-size: 14px }
+.video-controls input { height: 23px; margin: 0; accent-color: var(--gold); min-width: 0; width: 100% }
+#video-seek { grid-column: 1/-1; grid-row: 1 }
+#video-volume { display: none }
+#video-error { font-size: 12px; margin: 5px }
+#video-error a { text-decoration: underline }
+#image-open { position: relative; display: block }
+#image-open img { display: block; width: 100%; height: min(28svh, 64cqw); object-fit: contain }
+#image-open span { display: block; padding: 10px 0; color: var(--gold) }
+dialog {
+  position: fixed; inset: 0; z-index: 15; width: fit-content; height: fit-content;
+  margin: auto; padding: 0; background: var(--ink); color: var(--paper);
+  border: 1px solid var(--hairline); border-radius: 8px; max-width: 96vw; max-height: 94svh;
+}
+dialog:not([open]) { display: none }
+dialog[open] { box-shadow: 0 0 0 100vmax #0009 }
+dialog::backdrop { background: #000d }
+#image-dialog img {
+  display: block; width: min(94vw, 73vh, 1021px); width: min(94vw, 73svh, 1021px);
+  height: auto; object-fit: contain;
+}
+#image-close { display: block; margin-left: auto; padding: 12px 20px; color: var(--gold) }
+#video-dialog { width: min(94vw,1250px) }
+#video-player:fullscreen, #video-dialog #video-player {
+  background: black; width: 100%; height: 100%; display: flex; flex-direction: column; border: 0; border-radius: 0;
+}
+.expanded .video-content, .expanded video { flex: 1 }
+#video-dialog video { max-height: 68svh; flex: auto }
+#video-player.expanded button { min-width: 42px; height: 42px }
+.expanded .video-controls { grid-template-columns: auto 1fr auto min(100px,18vw) auto; padding: 4px 12px 8px }
+.expanded #video-volume { display: block }
+.expanded #video-time { text-align: left; font-size: 14px }
+.expanded #video-enlarge svg { transform: scale(.8) }
+footer { gap: 14px }
+.worlds { gap: clamp(14px, 2.6vw, 40px) }
+.world { color: #a3998c; min-height: 40px }
+.world span { font-size: 9px; margin-right: 8px }
+.world[aria-pressed=true], .world:hover { color: var(--gold) }
+.controls { gap: clamp(8px,1.3vw,20px) }
+.controls button {
+  font: 22px/1 Arial,sans-serif; width: 40px; height: 40px; border: 1px solid #d6b77c60;
+  display: grid; place-items: center; border-radius: 50%; transition: background .2s;
+}
+.controls button:hover { background: #d6b77c30 }
+.controls #autoplay { color: var(--gold); font-size: 14px }
+#count { font-size: 11px; letter-spacing: .12em; white-space: nowrap; color: var(--muted) }
+.progress {
+  position: absolute; top: 0; width: 100%; height: 4px; background: #fff4dc59;
+  overflow: hidden; overflow: clip; overflow-clip-margin: 6px; border-radius: 4px;
+}
+#timer {
+  position: absolute; inset: 0; transform: translateX(-100%); visibility: hidden;
+  background: linear-gradient(90deg, #bd8241, #f0c77e, #fff7d7); box-shadow: 0 0 9px #f4c778;
+}
+#timer.running { visibility: visible; animation-name: countdown; animation-timing-function: linear; animation-fill-mode: both }
+@keyframes countdown { from { transform: translateX(-100%) } to { transform: translateX(0) } }
+#timer::after {
+  content: ""; position: absolute; right: -4px; top: 50%; transform: translateY(-50%);
+  width: 10px; height: 10px; border-radius: 50%; background: #fff8df; box-shadow: 0 0 6px 2px #f4cc83;
+}
+@container (max-width: 210px) {
+  .card-inner.has-media .memory-label { margin-top: auto }
+  .inner-bar, .video-bar { font-size: 8px }
+  #video-player button { min-width: 27px; height: 28px }
+  #video-time { font-size: 9px }
+}
+@container (max-width: 166px) {
+  .card-inner { padding: 3% 4% }
+  .card-inner.has-media .memory-label { display: none }
+  .inner-bar, .video-bar { font-size: 8px; letter-spacing: .06em }
+  .card-close { padding-block: 8px }
+  .video-bar { padding-left: 5px }
+  #video-player:not(.expanded) button { min-width: 25px; height: 25px }
+  #video-player:not(.expanded) #video-time { font-size: 8px; white-space: nowrap; letter-spacing: -.03em }
+  #video-player:not(.expanded) .video-controls { padding-inline: 0 }
+  #video-player:not(.expanded) #video-seek { height: 18px }
+}
+@container (max-width: 124px) {
+  .corner { font-size: 8px }
+  .cover-label { font-size: 7px; letter-spacing: .08em }
+  .inner-bar, .card-close { font-size: 7px; letter-spacing: 0 }
+  .memory-label { font-size: 10cqw }
+}
+@media (min-width: 761px) and (max-width: 980px), (max-height: 690px) {
+  .inner-bar, .video-bar { font-size: 8px }
+  .card-subtitle { font-size: 12px; padding: 8px 11px }
+  #video-player button { min-width: 29px; height: 30px }
+  #video-time { font-size: 10px }
+  .scene-meta { gap: 8px }
+  .scene-meta .line { width: 20px }
+}
+@media (max-width: 950px) and (min-height: 541px), (max-width: 550px) {
+  :root { --rail: 64px }
+  .brand small, .world span, .side-label { display: none }
+  .brand { gap: 9px; font-size: 10px }
+  .brand img { width: 29px }
+  .scene { grid-template-columns: 1fr; grid-template-rows: auto 1fr auto; min-height: 0; padding-block: 14px }
+  .copy { display: contents }
+  .scene-meta { grid-row: 1; justify-content: center; font-size: 8px; gap: 10px }
+  .art { grid-row: 2; padding-block: 30px }
+  .card-stack { width: min(100%, 100svh) }
+  .inner-bar { font-size: 8px }
+  .title-wrap, .card-subtitles { grid-row: 3; grid-column: 1; align-self: center; text-align: center }
+  .title-wrap { display: grid; justify-items: center; padding-inline: 5px }
+  .card-subtitles { max-width: 100% }
+  .scene[data-stage="open"] .title-wrap { visibility: hidden }
+  .card-subtitle { font-size: 13px; padding: 10px }
+  h1 { font-size: clamp(33px, min(10.8vw,7.5svh),60px); margin-block: 7px }
+  #subtitle { font-size: 14px }
+  .worlds { gap: 11px }
+  .world { font-size: 9px; letter-spacing: .05em }
+  .controls { gap: 6px }
+  .controls button { width: 31px; height: 31px; font-size: 18px }
+  #count { font-size: 10px; letter-spacing: .02em }
+  footer { gap: 4px }
+}
+@media (max-width: 550px) {
+  .art { padding-block: 20px }
+  .card-stack {
+    width: min(100%, 44svh, 400px); grid-template-columns: 1fr 1fr;
+    grid-template-areas: "center center" "left right"; gap: 5.5svh 6%;
+  }
+  .card-slot[data-position="center"] { justify-self: center; width: max(134px, 52%) }
+  .card-slot:not([data-position="center"]) { aspect-ratio: 1 }
+  .card-slot:not([data-position="center"]) .memory-art { width: 60%; min-height: 0 }
+  .card-slot:not([data-position="center"]) .memory-label { margin-bottom: 2% }
+  .cover-label { bottom: 8% }
+}
+@media (min-width: 551px) and (max-width: 950px) and (min-height: 541px) and (max-height: 720px) {
+  :root { --rail: 8svh }
+  .scene { padding-block: 6px }
+  .art { padding-block: 17px }
+  .card-stack { width: min(100%, 93svh) }
+  h1 { font-size: 6.5svh }
+  #subtitle { font-size: 13px }
+}
+@media (max-width: 380px) {
+  .worlds { gap: 7px }
+  .world { font-size: 8px }
+  .controls { gap: 4px }
+  .video-bar { font-size: 8px }
+  #video-time { font-size: 9px }
+  #video-player button { min-width: 26px; height: 28px }
+}
+@media (max-width: 550px) and (max-height: 765px) {
+  :root { --rail: clamp(43px, 7.5svh, 54px) }
+  .card-stack { width: min(100%, 42svh); row-gap: 5svh }
+  .art { padding-block: 14px }
+  .card-slot:not([data-position="center"]) { aspect-ratio: 1.1 }
+  .scene { padding-block: 7px }
+  #subtitle { font-size: 12px }
+  h1 { font-size: 5svh; margin-block: 5px }
+  .card-subtitle { font-size: 12px }
+}
+@media (orientation: landscape) and (max-height: 540px) and (min-width: 551px) {
+  :root { --rail: 48px }
+  .scene { min-height: 278px }
+  .brand small, .world span, .side-label, .card-inner.has-media .memory-label { display: none }
+  .card-stack { width: min(100%, 116svh); grid-template-columns: 1fr max(142px, 34%) 1fr }
+  h1 { font-size: min(6vw,10svh); margin: 6px 0 }
+  #subtitle { font-size: 12px }
+  .copy { grid-template-rows: 14% 52% 34% }
+  .card-subtitle { font-size: 11px; padding: 6px }
+  .worlds { gap: 12px }
+  .controls button { width: 32px; height: 32px }
+  #video-player button { min-width: 26px; height: 26px }
+  .scene-meta { letter-spacing: .08em }
+}
+@media (orientation: landscape) and (max-height: 380px) and (min-width: 551px) {
+  :root { --rail: 39px }
+  .brand img { width: 27px }
+  .scene { min-height: 238px }
+  .card-stack { grid-template-columns: 1fr 140px 1fr }
+  .card-inner { padding: 3% 4% }
+  .inner-bar { height: 27px }
+  .video-bar { padding-left: 5px }
+  #video-time { font-size: 8px }
+  .video-controls input { height: 18px }
+  .copy { grid-template-rows: 12% 48% 40% }
+  .card-subtitle { font-size: 10px; padding: 4px 6px }
+  .scene-meta { font-size: 7px }
+  #subtitle { font-size: 11px }
+  .scene[data-stage="open"] #subtitle { visibility: hidden }
+  .scene[data-stage="open"] .card-subtitles { align-self: end; margin-bottom: 6px }
+}
+@media (max-width: 550px) and (max-height: 590px) {
+  .art { padding-block: 10px }
+  .card-subtitle { font-size: 11px; padding: 8px }
+}
+@container (max-width: 92px) {
+  .card-number { display: none }
+  .inner-bar { justify-content: center }
+}
+@supports not (width: 1cqw) {
+  .cover-symbol { font-size: clamp(36px, 7vw, 110px) }
+  .memory-label, .card-inner.has-media .memory-label { font: italic 14px Georgia, serif }
+  #image-open img { height: min(24vh, 115px) }
+}
+@supports not (height: 1svh) {
+  h1 { font: 6vw/.95 Georgia, serif }
+  .card-stack { row-gap: 36px }
+  #image-dialog img { max-height: 81vh }
+  #video-dialog video { max-height: 68vh }
+  @media (max-width: 550px) {
+    :root { --rail: 50px }
+    .card-stack { width: min(100%, 42vh) }
+    h1 { font-size: 34px }
+  }
+}
