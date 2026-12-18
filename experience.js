@@ -3,7 +3,8 @@ const scene = $('#scene');
 const deck = $('.card-stack');
 const mediaSlot = $('.media-slot');
 const captions = [...document.querySelectorAll('.card-subtitle')];
-const symbols = ['', '☾', '✦'];
+const panel = $('.title-wrap');
+const symbols = ['☾', '', '✦'];
 const counter = $('#timer');
 const imageDialog = $('#image-dialog');
 const videoDialog = $('#video-dialog');
@@ -34,11 +35,11 @@ for (const dialog of [imageDialog, videoDialog, shareDialog]) {
   });
 }
 const pad = n => String(n).padStart(2, '0');
-const timings = { intro: 6500, dwell: 6000, open: 2050, close: 1250, curtain: 400, ending: 12000 };
-const positions = ['center', 'left', 'right'];
+const timings = { intro: 6500, lead: 4800, dwell: 6000, story: 16000, open: 2050, close: 1250, curtain: 400, recap: 10000, ending: 12000 };
+const positions = ['left', 'center', 'right'];
 
-let world = 0, slide = 0, selected = 0;
-let remaining = [], finished = false, paused = false;
+let slide = 0, selected = 0;
+let remaining = [], view = 'deck', paused = false;
 let busy = false, navigating = false, pendingNavigation = null;
 let scrubbing = false, playRequested = false;
 const cards = symbols.map((symbol, index) => {
@@ -47,7 +48,7 @@ const cards = symbols.map((symbol, index) => {
   card.dataset.position = positions[index];
   card.querySelector('.corner').textContent = pad(index + 1);
   card.querySelector('.cover-symbol').textContent = symbol;
-  if (index === 0) card.querySelector('.card-cover').id = 'card-flip';
+  if (positions[index] === 'center') card.querySelector('.card-cover').id = 'card-flip';
   card.querySelector('.card-number').textContent = 'Card ' + pad(index + 1) + ' / ' + pad(symbols.length);
   card.querySelector('.card-cover').onclick = () => requestCard(index);
   card.querySelector('.card-inner').onclick = event => {
@@ -65,48 +66,136 @@ function prepareMemory(memory, index) {
     'Open ' + positions[index] + ' card, ' + memory.name);
   cards[index].querySelector('.cover-label').textContent = memory.name;
   back.querySelector('.memory-label').textContent = memory.name;
-  captions[index].textContent = memory.caption;
+  const award = back.querySelector('.memory-award');
+  award.hidden = !memory.award;
+  award.querySelector('strong').textContent = memory.award || '';
+  const story = back.querySelector('.memory-story');
+  story.hidden = !memory.story;
+  story.textContent = memory.story || '';
+  back.classList.toggle('has-story', Boolean(memory.story));
+  captions[index].textContent = memory.caption?.trim() || '';
   back.classList.toggle('has-media', Boolean(memory.media));
-  if (memory.media) {
-    if (mediaSlot.parentNode !== back) back.querySelector('.inner-bar').after(mediaSlot);
-    player.hidden = memory.media !== 'video';
-    $('#image-open').hidden = memory.media !== 'image';
-  } else {
+  if (memory.outline) {
     back.querySelector('.outline').setAttribute('d', memory.outline);
     back.querySelector('.detail').setAttribute('d', memory.detail);
   }
 }
 
+// One media player belongs to the active card only. Other cards stay unloaded.
+function showMedia(memory) {
+  mediaSlot.hidden = !memory.media;
+  player.hidden = memory.media !== 'video';
+  $('#image-open').hidden = memory.media !== 'image';
+  $('#video-still').hidden = !memory.still;
+  $('#video-reopen').hidden = true;
+  if (!memory.media) return;
+  backs[selected].querySelector('.inner-bar').after(mediaSlot);
+  const image = memory.media === 'image' ? memory : memory.still;
+  if (image) {
+    const preview = memory.still ? $('#video-still img') : $('#image-open img');
+    const full = $('#image-dialog img');
+    const updateSize = (width, height) => {
+      full.width = width;
+      full.height = height;
+      imageDialog.style.setProperty('--image-width', (80 * width / height) + 'svh');
+    };
+    if (image.width && image.height) updateSize(image.width, image.height);
+    preview.onload = () => updateSize(preview.naturalWidth, preview.naturalHeight);
+    // A missing or unreadable Orbit photo leaves the matching illustration in place.
+    preview.onerror = memory.outline ? () => {
+      if (slides[slide].cards[selected] !== memory) return;
+      mediaSlot.hidden = true;
+      backs[selected].classList.remove('has-media');
+      sizeFocus();
+    } : null;
+    full.alt = image.alt;
+    preview.alt = memory.still ? '' : image.alt;
+    preview.src = full.src = image.src;
+  }
+  if (memory.media === 'image') return;
+  minimize(false);
+  $('#video-error').hidden = true;
+  $('#video-error a').href = memory.sources.filter(src => src.endsWith('.mp4')).pop();
+  $('.video-bar span').textContent = memory.name;
+  $('#video-reopen').textContent = '▶ ' + memory.name;
+  $('#video-reopen').setAttribute('aria-label', 'Reopen ' + memory.name + ' video');
+  videoDialog.setAttribute('aria-label', 'Enlarged ' + memory.name + ' video');
+  video.setAttribute('aria-label', memory.name);
+  $('#video-mute').hidden = volume.hidden = Boolean(memory.silent);
+  $('#video-silent').hidden = !memory.silent;
+  video.muted = true;
+  syncVolume();
+  video.preload = 'metadata';
+  // VS Code can decode H.264 with MP3 but reports no AAC support. Check the
+  // actual track combination instead of guessing from the browser name.
+  const sources = [...memory.sources];
+  const mp3Type = 'video/mp4; codecs="avc1.4D4020, mp3"';
+  if (memory.mp3Audio && !video.canPlayType('video/mp4; codecs="avc1.4D4020, mp4a.40.2"') &&
+      video.canPlayType(mp3Type)) {
+    sources.unshift(memory.mp3Audio);
+  }
+  video.replaceChildren(...sources.map(src => {
+    const source = document.createElement('source');
+    const webm = src.endsWith('.webm');
+    source.type = webm ? 'video/webm; codecs="vp8, vorbis"' : src === memory.mp3Audio ? mp3Type : 'video/mp4';
+    source.src = webm ? src + '?v=10' : src;
+    return source;
+  }));
+  const last = video.lastElementChild;
+  last.onerror = () => { if (last.parentNode === video) playbackFailed(); };
+  video.load();
+  syncPlayer();
+}
+
 function selectCard(index) {
   backs[selected].querySelector('.card-close').removeAttribute('id');
   selected = index;
-  mediaSlot.hidden = !backs[index].classList.contains('has-media');
   backs[index].querySelector('.card-close').id = 'card-close';
   scene.dataset.card = index;
 }
 
+// The overview and the open card use the same space beside the deck.
+function showPanel(details) {
+  $('.achievement').hidden = !slides[slide].achievement || Boolean(details);
+  scene.classList.toggle('show-projects', Boolean(details?.intro));
+  panel.hidden = !details;
+  if (!details) return;
+  panel.dataset.icon = details.icon;
+  $('#chapter').textContent = slides[slide].name;
+  $('#title').textContent = details.title;
+  $('#panel-intro').hidden = !details.intro;
+  $('#panel-intro').textContent = details.intro || '';
+  $('#subtitle').hidden = !details.note;
+  $('#subtitle').textContent = details.note || '';
+  $('#panel-rows').replaceChildren(...details.rows.map(([label, value]) => {
+    const row = document.createElement('div');
+    const term = document.createElement('dt');
+    const description = document.createElement('dd');
+    const heading = details.intro ? document.createElement('strong') : term;
+    heading.textContent = label;
+    if (heading !== term) term.append(heading);
+    description.textContent = value ?? '';
+    row.append(term, description);
+    return row;
+  }));
+}
+
 function render() {
-  const data = worlds[world][slide];
-  player.hidden = true;
-  $('#image-open').hidden = true;
-  $('#video-reopen').hidden = true;
-  minimize(false);
+  const data = slides[slide];
   data.cards.forEach(prepareMemory);
-  if (!player.hidden && video.preload === 'none') video.preload = 'metadata';
-  if (!player.hidden && video.currentTime) video.currentTime = 0;
   remaining = cards.map((_, i) => i);
   selectCard(0);
-  document.body.dataset.world = world;
+  document.body.dataset.world = slide;
   scene.dataset.slide = slide;
-  $('#title').innerHTML = data.title[0] + '<br><em>' + data.title[1] + '</em>';
+  scene.classList.toggle('show-lead', Boolean(data.achievement));
+  if (data.achievement) $('.project-intro p').textContent = data.cards[1].caption;
+  showPanel(data.panel);
   $('#eyebrow').textContent = pad(slide + 1) + ' / ' + data.label;
   $('#hint').textContent = data.hint;
-  $('#subtitle').textContent = data.subtitle;
-  $('#chapter').textContent = 'Chapter ' + pad(world + 1);
-  $('#count').textContent = pad(slide + 1) + ' / ' + pad(worlds[world].length);
+  $('#count').textContent = pad(slide + 1) + ' / ' + pad(slides.length);
   document.querySelectorAll('.world').forEach((button, index) =>
-    button.setAttribute('aria-pressed', index === world));
-  tone(330 + world * 80 + slide * 50, .35);
+    button.setAttribute('aria-pressed', index === slide));
+  tone(330 + slide * 80, .35);
 }
 
 // The progress animation is the clock. Pausing it preserves the remaining time.
@@ -123,12 +212,21 @@ function stopClock() {
 function startClock() {
   stopClock();
   if (busy) return;
-  counter.style.animationDuration = (finished ? timings.ending : timings.dwell) + 'ms';
+  const stage = scene.dataset.stage;
+  let duration = timings.dwell;
+  if (view === 'finished') duration = timings.ending;
+  else if (view === 'recap') duration = timings.recap;
+  else if (stage === 'lead') duration = timings.lead;
+  else if (stage === 'open') {
+    const memory = slides[slide].cards[selected];
+    duration = memory.duration ?? (memory.story ? timings.story : timings.dwell);
+  }
+  counter.style.animationDuration = duration + 'ms';
   syncClock();
   counter.classList.add('running');
 }
 counter.addEventListener('animationend', event => {
-  if (event.target === counter && counter.classList.contains('running')) run(finished ? startExperience : advance);
+  if (event.target === counter && counter.classList.contains('running')) move(1);
 });
 
 function togglePlayback() {
@@ -168,8 +266,8 @@ const turn = [
   { transform: 'translateZ(-32px) rotateY(-3deg) rotateX(-3deg)', offset: .08 },
   { transform: 'translateZ(124px) rotateY(-16deg) rotateX(7deg)', offset: .28 },
   { transform: 'translateZ(148px) rotateY(-90deg) rotateX(0deg)', offset: .52 },
-  { transform: 'translateZ(80px) rotateY(-185deg) rotateX(-2deg)', offset: .84 },
-  { transform: 'translateZ(58px) rotateY(-180deg) rotateX(0deg)', offset: 1 }
+  { transform: 'translateZ(28px) rotateY(-185deg) rotateX(-2deg)', offset: .84 },
+  { transform: 'translateZ(0px) rotateY(-180deg) rotateX(0deg)', offset: 1 }
 ];
 
 // Switch faces exactly edge-on. Some WebKit compositors paint the mirrored
@@ -185,8 +283,18 @@ async function flip(rotor, opening) {
     ({ transform, offset: offset / midpoint }));
   const after = frames.slice(edge).map(({ transform, offset }) =>
     ({ transform, offset: (offset - midpoint) / (1 - midpoint) }));
+  // The reverse face is much wider. Keep it inside the stage while it turns
+  // through the closest point of the perspective projection.
+  const largeEdge = opening ? after[0] : before[before.length - 1];
+  largeEdge.transform = 'translateZ(44px) rotateY(-90deg) rotateX(0deg) scale(.44)';
   await animate(rotor, before, duration * midpoint, 'ease-in');
   rotor.classList.toggle('flipped', opening);
+  // Change panels while the card is edge-on so the longer lab list can
+  // claim space on small screens before the reverse face comes into view.
+  const data = slides[slide];
+  showPanel(opening ? data.cards[selected].panel : data.panel);
+  if (opening && scene.classList.contains('show-projects')) sizeFocus();
+  if (!opening) rotor.parentElement.classList.remove('centered');
   await animate(rotor, after, duration * (1 - midpoint), 'ease-out');
 }
 
@@ -200,17 +308,44 @@ function highlightChoice(card) {
   ], { duration: 680, easing: 'ease-out' });
 }
 
+// Use the original slot as the return point, even when the phone rotates.
+function sizeFocus() {
+  const card = cards[selected];
+  if (!card.classList.contains('focused')) return;
+  const art = $('#art');
+  const media = backs[selected].classList.contains('has-media');
+  const maxWidth = art.clientWidth * .95;
+  const maxHeight = art.clientHeight - (art.clientHeight < 360 ? 32 : 50);
+  const height = Math.min(maxHeight, media ? 660 : 620);
+  const story = backs[selected].classList.contains('has-story');
+  const width = Math.min(maxWidth, media ? 840 : story ? 490 : Math.max(220, height * (height < 350 ? 1 : .79)));
+  card.style.setProperty('--focus-width', width + 'px');
+  card.style.setProperty('--focus-height', height + 'px');
+  card.style.setProperty('--focus-x', (deck.clientWidth - card.offsetWidth) / 2 - card.offsetLeft + 'px');
+  card.style.setProperty('--focus-y', (deck.clientHeight - card.offsetHeight) / 2 - card.offsetTop + 'px');
+}
+window.addEventListener('resize', sizeFocus);
+
 async function openCard(index) {
+  scene.classList.remove('show-lead');
   selectCard(index);
+  const memory = slides[slide].cards[index];
+  backs[index].classList.toggle('has-media', Boolean(memory.media));
+  showMedia(memory);
   const rotor = cards[selected].querySelector('.card-rotor');
   scene.dataset.stage = 'opening';
+  scene.classList.add('focusing');
+  cards[selected].classList.add('focused');
+  sizeFocus();
+  cards[selected].classList.add('centered');
   await flip(rotor, true);
   cards[selected].querySelector('.card-cover').inert = true;
   backs[selected].inert = false;
   remaining = remaining.filter(index => index !== selected);
   scene.dataset.stage = 'open';
-  captions[selected].hidden = false;
-  tone(660, .16);
+  captions[selected].hidden = !captions[selected].textContent;
+  if (memory.media === 'video' && !pendingNavigation) playVideo();
+  else tone(660, .16);
 }
 
 async function closeCard() {
@@ -219,9 +354,11 @@ async function closeCard() {
   scene.dataset.stage = 'closing';
   captions[selected].hidden = true;
   backs[selected].inert = true;
-  video.pause();
-  scrubbing = false;
+  stopVideo();
   await flip(rotor, false);
+  cards[selected].classList.remove('focused');
+  scene.classList.remove('focusing');
+  mediaSlot.hidden = true;
   cards[selected].querySelector('.card-cover').inert = false;
   scene.dataset.stage = 'closed';
 }
@@ -245,7 +382,7 @@ async function run(action) {
     deck.inert = false;
     navigating = false;
     busy = false;
-    if (hadFocus && document.activeElement === document.body && !finished) {
+    if (hadFocus && document.activeElement === document.body && view === 'deck') {
       cards[selected].querySelector(backs[selected].inert ? '.card-cover' : '.card-close').focus({ preventScroll: true });
     }
     startClock();
@@ -253,6 +390,12 @@ async function run(action) {
 }
 
 async function advance() {
+  if (scene.dataset.stage === 'lead') {
+    await animate($('.project-intro'), [{ opacity: 1 }, { opacity: 0 }], 300);
+    scene.classList.remove('show-lead');
+    scene.dataset.stage = 'closed';
+    return;
+  }
   await closeCard();
   if (pendingNavigation) return;
   if (remaining.length) await openCard(remaining[0]);
@@ -260,7 +403,7 @@ async function advance() {
 }
 
 function requestCard(index) {
-  if (busy || finished || expanded() || imageDialog.open) return;
+  if (busy || view !== 'deck' || expanded() || imageDialog.open) return;
   highlightChoice(cards[index]);
   const closing = index === selected && scene.dataset.stage === 'open';
   run(async () => {
@@ -270,22 +413,21 @@ function requestCard(index) {
 }
 
 function step(direction) {
-  if (finished) {
-    finished = false;
-    return;
-  }
-  slide += direction;
-  if (slide < 0) {
-    world = (world + worlds.length - 1) % worlds.length;
-    slide = worlds[world].length - 1;
-  } else if (slide === worlds[world].length) {
-    if (world === worlds.length - 1) {
-      finished = true;
-      slide--;
-    } else {
-      world++;
-      slide = 0;
-    }
+  // The recap and thank-you screen follow Orbit without adding card decks.
+  if (view === 'finished') view = 'recap';
+  else if (view === 'recap') view = direction > 0 ? 'finished' : 'deck';
+  else if (slide + direction === slides.length) view = 'recap';
+  else slide = (slide + direction + slides.length) % slides.length;
+}
+
+function displayView() {
+  document.body.classList.toggle('recapping', view === 'recap');
+  document.body.classList.toggle('finished', view === 'finished');
+  $('#recap').hidden = view !== 'recap';
+  $('#ending').hidden = view !== 'finished';
+  if (view === 'recap') {
+    $('#count').textContent = 'Recap';
+    document.querySelectorAll('.world').forEach(button => button.setAttribute('aria-pressed', false));
   }
 }
 
@@ -296,16 +438,15 @@ async function changeSlide(update) {
   const curtain = $('#scene-curtain');
   await animate(curtain, [{ opacity: 0 }, { opacity: 1 }], timings.curtain);
   curtain.style.opacity = '1';
-  if (finished) stopComets();
+  if (view === 'finished') stopComets();
   update();
-  document.body.classList.toggle('finished', finished);
-  $('#ending').hidden = !finished;
-  if (finished) startComets();
-  else render();
+  displayView();
+  if (view === 'finished') startComets();
+  if (view === 'deck') render();
   await animate(curtain, [{ opacity: 1 }, { opacity: 0 }], timings.curtain);
   curtain.style.opacity = '';
-  scene.dataset.stage = finished ? 'finished' : 'closed';
-  if (finished) $('#replay').focus({ preventScroll: true });
+  scene.dataset.stage = view === 'deck' ? initialStage() : view;
+  if (view === 'finished') $('#replay').focus({ preventScroll: true });
 }
 
 function navigate(action) {
@@ -314,14 +455,14 @@ function navigate(action) {
   else run(action);
 }
 function move(direction) {
-  if (finished && direction > 0) navigate(startExperience);
+  if (direction > 0 && view === 'finished') navigate(startExperience);
+  else if (direction > 0 && view === 'deck') navigate(advance);
   else navigate(() => changeSlide(() => step(direction)));
 }
-function goToWorld(index) {
+function goToSlide(index) {
   navigate(() => changeSlide(() => {
-    world = index;
-    slide = 0;
-    finished = false;
+    slide = index;
+    view = 'deck';
   }));
 }
 $('#prev').onclick = () => move(-1);
@@ -329,7 +470,7 @@ $('#next').onclick = () => move(1);
 $('#replay').onclick = () => navigate(startExperience);
 $('.brand').onclick = event => { event.preventDefault(); navigate(startExperience); };
 document.querySelectorAll('.world').forEach(button => {
-  button.onclick = () => goToWorld(Number(button.dataset.world));
+  button.onclick = () => goToSlide(Number(button.dataset.world));
 });
 document.addEventListener('keydown', event => {
   if (shareDialog.open || event.repeat || event.altKey || event.ctrlKey || event.metaKey || imageDialog.open || expanded() ||
@@ -369,12 +510,21 @@ $('#share-via').onclick = async () => {
   }
 };
 
-$('#image-open').onclick = () => {
+let resumeAfterImage = false;
+function openImage() {
+  resumeAfterImage = !video.paused && !video.ended;
+  if (resumeAfterImage) video.pause();
   imageDialog.showModal();
   syncClock();
-};
+}
+$('#image-open').onclick = openImage;
+$('#video-still').onclick = openImage;
 $('#image-close').onclick = () => imageDialog.close();
-imageDialog.addEventListener('close', syncClock);
+imageDialog.addEventListener('close', () => {
+  if (resumeAfterImage) playVideo();
+  resumeAfterImage = false;
+  syncClock();
+});
 
 function timeLabel(seconds) {
   return Math.floor(seconds / 60) + ':' + pad(Math.floor(seconds % 60));
@@ -395,38 +545,81 @@ function syncPlayer() {
   updateTime();
   syncClock();
 }
+let playAttempt = 0;
+function useBrowserControls(enabled) {
+  video.controls = enabled;
+  $('.video-controls').hidden = enabled;
+  $('#video-native').textContent = enabled ? 'Card controls' : 'Browser controls';
+}
+$('#video-native').onclick = () => useBrowserControls(!video.controls);
+function stopVideo() {
+  playAttempt++;
+  scrubbing = playRequested = false;
+  video.pause();
+  if (video.childElementCount) {
+    video.replaceChildren();
+    video.preload = 'none';
+    video.load();
+  }
+}
 function playbackFailed() {
   // With <source> fallbacks, play() can stay pending after the last source fails.
   // Release the slideshow here, even if the browser never rejects that promise.
+  playAttempt++;
   video.pause();
   playRequested = scrubbing = false;
   $('#video-error').hidden = false;
   syncPlayer();
 }
-async function toggleVideo() {
-  if (!video.paused) return video.pause();
-  if (!$('#video-error').hidden) video.load();
+async function playVideo() {
+  const attempt = ++playAttempt;
+  if (!$('#video-error').hidden) {
+    $('#video-error').hidden = true;
+    video.load();
+  }
   playRequested = true;
   syncClock();
   try {
     if (video.ended) video.currentTime = 0;
     await video.play();
-    $('#video-error').hidden = true;
+    if (attempt === playAttempt) $('#video-error').hidden = true;
   } catch (error) {
-    if (error.name !== 'AbortError') playbackFailed();
+    if (attempt !== playAttempt) return;
+    if (error.name === 'NotAllowedError') useBrowserControls(true);
+    else if (error.name !== 'AbortError') retryVideoFormat();
   } finally {
-    playRequested = false;
-    syncPlayer();
+    if (attempt === playAttempt) {
+      playRequested = false;
+      syncPlayer();
+    }
   }
 }
+function toggleVideo() {
+  if (video.paused) playVideo();
+  else video.pause();
+}
 $('#video-toggle').onclick = toggleVideo;
-video.onclick = toggleVideo;
+video.onclick = () => { if (!video.controls) toggleVideo(); };
 video.addEventListener('timeupdate', updateTime);
 for (const name of ['loadedmetadata','play','pause','ended','durationchange']) {
   video.addEventListener(name, syncPlayer);
 }
-video.addEventListener('error', playbackFailed);
-video.querySelector('source:last-child').addEventListener('error', playbackFailed);
+// The browser tries the next <source> for a missing file, but may stop after
+// choosing a file whose first frames it cannot decode. Continue inline.
+function retryVideoFormat() {
+  const failed = [...video.children].find(source => source.src === video.currentSrc);
+  if (!failed?.nextElementSibling) return playbackFailed();
+  const resume = scene.dataset.stage === 'open' && !player.hidden && !$('.video-content').hidden;
+  while (video.firstElementChild !== failed) video.firstElementChild.remove();
+  failed.remove();
+  playAttempt++;
+  playRequested = false;
+  video.load();
+  if (resume) playVideo();
+}
+video.addEventListener('error', () => {
+  if (video.error && video.childElementCount) retryVideoFormat();
+});
 seek.oninput = () => { video.currentTime = Number(seek.value); updateTime(); };
 volume.oninput = () => {
   video.volume = Number(volume.value);
@@ -445,12 +638,13 @@ $('#video-mute').onclick = () => {
   if (!video.volume) video.volume = 1;
   video.muted = !video.muted;
 };
-video.onvolumechange = () => {
+function syncVolume() {
   const silent = video.muted || !video.volume;
   $('#video-mute').classList.toggle('muted', silent);
   $('#video-mute').setAttribute('aria-label', silent ? 'Unmute video' : 'Mute video');
   volume.value = silent ? 0 : video.volume;
-};
+}
+video.onvolumechange = syncVolume;
 
 function expanded() {
   return document.fullscreenElement === player || videoDialog.open;
@@ -529,6 +723,8 @@ const sparks = Array.from({ length: 10 }, () => {
   return dot;
 });
 let spark = 0, lastSpark = 0;
+const soundButton = $('#sound');
+const AudioEngine = window.AudioContext || window.webkitAudioContext;
 let audio, ambientTimer, soundOn = true;
 function tone(frequency, duration = .12, gain = .045) {
   if (!soundOn || audio?.state !== 'running' || document.hidden || !video.paused) return;
@@ -543,30 +739,48 @@ function tone(frequency, duration = .12, gain = .045) {
 function disableSound() {
   soundOn = false;
   clearInterval(ambientTimer);
-  $('#sound').hidden = true;
+  soundButton.hidden = true;
 }
-const AudioEngine = window.AudioContext || window.webkitAudioContext;
-if (!AudioEngine) disableSound();
+function syncSound() {
+  const active = soundOn && audio?.state === 'running';
+  soundButton.setAttribute('aria-pressed', active);
+  soundButton.textContent = active ? 'Sound on' : soundOn ? 'Enable sound' : 'Sound off';
+  if (!active) {
+    clearInterval(ambientTimer);
+    ambientTimer = null;
+  } else if (!ambientTimer) {
+    tone(523, 1.3, .035);
+    const notes = [110,164.81,220,329.63];
+    ambientTimer = setInterval(() => {
+      tone(notes[Math.floor(Math.random() * notes.length)], 2.8, .018);
+    }, 1900);
+  }
+}
 function startSound() {
-  if (!soundOn) return;
+  if (!soundOn || document.hidden) return;
   if (!audio) {
+    if (!AudioEngine) return disableSound();
     try { audio = new AudioEngine(); }
     catch { disableSound(); return; }
+    audio.onstatechange = syncSound;
   }
-  if (audio.state === 'suspended') audio.resume().catch(disableSound);
-  if (!ambientTimer) ambientTimer = setInterval(() => {
-    const notes = [110,164.81,220,329.63];
-    tone(notes[Math.floor(Math.random() * notes.length)], 2.8, .018);
-  }, 1900);
+  // Autoplay may be suspended until a gesture. Never hold up the opening for it.
+  if (audio.state !== 'running') audio.resume().catch(syncSound);
+  syncSound();
 }
-document.addEventListener('pointerdown', startSound, { passive: true });
-document.addEventListener('keydown', startSound);
-$('#sound').onclick = () => {
-  soundOn = !soundOn;
-  $('#sound').textContent = soundOn ? 'Sound on' : 'Sound off';
-  $('#sound').setAttribute('aria-pressed', soundOn);
+function unlockSound(event) {
+  if (event.target !== soundButton && audio?.state !== 'running') startSound();
+}
+document.addEventListener('click', unlockSound);
+document.addEventListener('keydown', unlockSound);
+document.addEventListener('visibilitychange', unlockSound);
+soundButton.onclick = () => {
+  soundOn = soundButton.getAttribute('aria-pressed') !== 'true';
   if (soundOn) startSound();
-  else audio?.suspend().catch(disableSound);
+  else {
+    syncSound();
+    audio.suspend().catch(syncSound);
+  }
 };
 document.addEventListener('click', event => {
   if (event.target.closest('button, a') && !event.target.closest('#video-player')) tone(520);
@@ -693,19 +907,24 @@ function playOpening() {
   });
 }
 
+function initialStage() {
+  return scene.classList.contains('show-lead') ? 'lead' : 'closed';
+}
+
 async function startExperience() {
   navigating = true;
   await closeCard();
-  if (finished) stopComets();
-  world = slide = 0;
-  finished = false;
+  if (view === 'finished') stopComets();
+  slide = 0;
+  view = 'deck';
   if (paused) togglePlayback();
   scene.dataset.stage = 'intro';
-  document.body.classList.remove('finished');
-  $('#ending').hidden = true;
+  displayView();
   document.body.classList.add('opening');
   opening.hidden = false;
   sections.forEach(section => { section.inert = true; });
+  opening.append(soundButton);
+  startSound();
   await playOpening();
   $('#skip-intro').onclick = null;
   render();
@@ -714,7 +933,8 @@ async function startExperience() {
   $('#opening-lights').width = 0;
   document.body.classList.remove('opening');
   sections.forEach(section => { section.inert = false; });
-  scene.dataset.stage = 'closed';
+  $('header').append(soundButton);
+  scene.dataset.stage = initialStage();
 }
 
 // Falling lights and expanding splashes only run during the ending.
@@ -739,7 +959,7 @@ function startComets() {
 }
 function stopComets(){cancelAnimationFrame(cometFrame);cometFrame=0;cometContext?.clearRect(0,0,innerWidth,innerHeight)}
 function drawComets(now){
-  if(!finished){cometFrame=0;return}
+  if(view !== 'finished'){cometFrame=0;return}
   const dt=cometLast?Math.min((now-cometLast)/1000,.04):0;cometLast=now;
   const w=innerWidth,h=innerHeight,ground=h-Math.max(32,h*.08);
   cometContext.clearRect(0,0,w,h);
@@ -767,8 +987,11 @@ function drawComets(now){
   }
   cometFrame = requestAnimationFrame(drawComets);
 }
-addEventListener('resize', () => { if (finished) { stopComets(); startComets(); } });
+addEventListener('resize', () => { if (view === 'finished') { stopComets(); startComets(); } });
 
 
-if (typeof worlds === 'undefined') showLoadError();
-else if ($('#load-error').hidden) run(startExperience);
+if (typeof slides === 'undefined' || typeof highlights === 'undefined') showLoadError();
+else if ($('#load-error').hidden) {
+  for (const stat of document.querySelectorAll('[data-stat]')) stat.textContent = highlights[stat.dataset.stat];
+  run(startExperience);
+}

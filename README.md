@@ -1,14 +1,32 @@
 # Afterglow
 
-Run `npm start` in the project folder and open [the local preview](http://127.0.0.1:4173/). Refresh after saving changes. Edit the nine slides and their cards in `memories.js`. Each card has its own title, caption and either an illustration or media. The `timings` settings in `experience.js` control the card sequence.
+Run `npm start` in the project folder and open [the local preview](http://127.0.0.1:4173/). Refresh after saving changes. Edit the three slides and their cards in `memories.js`. The `timings` settings in `experience.js` control the card sequence.
 
-Each slide opens the center, left and right cards in order. Each card flips in its own space and closes before the next opens. Click any card to view it early. The slideshow then continues with the remaining cards. The pause button holds the countdown. Playing the video or enlarging media also holds it.
+The footer counts slides. Choose Origin, Echo or Orbit to go straight to that slide. Each slide opens three cards from left to right. The selected card enlarges as the background dims, then returns to its slot before the next opens. Click any card to view it early. The slideshow then continues with the remaining cards. The forward arrow and Right Arrow key follow the same steps as autoplay. The back arrow returns to the previous slide. The pause button holds the countdown. Playing a video or enlarging media also holds it.
 
-The opening lights play on every loop, including when the browser requests reduced motion. After the last slide, the comet ending stays on screen for 12 seconds before the intro restarts. Replay and the Afterglow logo restart the intro immediately. Share pauses the countdown while its dialog is open. Local previews link to the project’s GitHub Pages address. Changes made locally appear there only after publishing.
+**Origin** introduces FlyGuessr with the center card’s caption, then reveals the request figures. Edit the figures in the `achievement` section of `index.html`. Opening a card replaces the overview with details about the flight map, Flag Hunter or the in-flight recording. Closing the card brings the request figures back.
 
-The local server disables caching so a reload picks up saved changes. The video loads after the intro and uses the smaller MP4 or WebM in `assets/`. The original `fluguessr.mp4` remains available through the playback error link. If a required script or stylesheet fails to download, use **Try again** to reload the page.
+**Echo** starts with a 16-second Unity story, then plays Video Projects 15 and 16. The first panel shows the [Unity](https://unity.com/) cube, the project's starting materials, the C++ learning goal and the playable build. **View still** on the middle card opens a frame from Project 15 at 17.46 seconds. Closing the image resumes the video if it was playing.
 
-For browser checks, run `npm ci` and `npm run test:install` once to install the browser builds that match Playwright. Run `npm test` for Chromium, Firefox and WebKit, or `npm test -- chrome msedge` for locally installed Chrome and Edge. The tests use a temporary preview port and speed up the automatic sequence to check all 27 cards. They also simulate touch input, failed downloads and browsers missing optional media and animation features.
+**Orbit** covers the hybrid BeCode bootcamp (February–August 2026), six examples of lab work and the 2026 BeCode Cybersecurity certification. The lab card stays open for 24 seconds so readers can read all six descriptions in the teal panel. Each card has an animated illustration until a photo is available.
+
+To add Orbit photos, put `certproject1.png`, `certproject2.png` and `certproject3.png` in `assets/` and refresh the preview. The server picks the first three filenames starting with `certproject` in numeric filename order. It also accepts JPEG, WebP and AVIF. Running `npm start` refreshes `assets/orbit-images.js` and watches for changes. Include that generated file with the pictures when publishing a static copy.
+
+All slides have a teal panel beside the cards, or below them on narrow screens. Edit each card's `panel` in `memories.js` for the open view. Echo and Orbit have their slide overviews in the same file. On small screens the open card's caption takes the place of the extra note.
+
+The intro tries to play ambient sound immediately. When the browser requires a gesture, **Enable sound** appears and the first click, tap or keypress can start the chimes. Turning sound off keeps it off through replay.
+
+After Orbit, one dark recap card shows the main figures in gold for 10 seconds. Edit the values in `highlights` at the top of `memories.js`. The footer keeps the three project slides numbered separately. From the recap, the back arrow returns to Orbit and the forward arrow opens the thank-you screen.
+
+The opening lights play on every loop, including when the browser requests reduced motion. The comet ending stays on screen for 12 seconds before the intro restarts. Replay and the Afterglow logo restart the intro immediately. Share pauses the countdown while its dialog is open. Local previews link to the project’s GitHub Pages address. Changes made locally appear there only after publishing.
+
+The local server disables caching so a reload picks up saved changes. If a required script or stylesheet fails to download, use **Try again** to reload the page.
+
+Videos start muted inside their cards. **Browser controls** switches to the browser’s built-in player controls without restarting the video. The FlyGuessr demo has quiet audio. Project 18 is silent. Both Echo videos have audio. If a browser blocks autoplay, use the built-in play button.
+
+For the VS Code integrated browser, open [the local preview](http://127.0.0.1:4173/) while the server is running. The player checks for support for both audio and video before choosing a file. Browsers without AAC support, including the tested VS Code installation, can play the H.264 and MP3 versions of FlyGuessr and the Echo videos. Keep the MP4, WebM and still image files in `assets/` alongside the original recordings when publishing.
+
+For browser checks, run `npm ci` and `npm run test:install` once to install the browser builds that match Playwright. Run `npm test` for Chromium, Firefox and WebKit, or `npm test -- chrome msedge` for locally installed Chrome and Edge. The tests use a temporary preview port and speed up the automatic sequence to check all nine cards. They also simulate touch input, failed downloads and browsers missing optional media and animation features.
 
 ## Earlier project notes · My Choice
 
