@@ -1,4 +1,4 @@
-# Afterglow
+# 2026 - recap
 
 Run `npm start` in the project folder and open [the local preview](http://127.0.0.1:4173/). Refresh after saving changes. Edit the three slides and their cards in `memories.js`. The `timings` settings in `experience.js` control the card sequence.
 
